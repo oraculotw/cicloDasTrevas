@@ -15,61 +15,75 @@ class GerenciadorAudio:
         self.musica_atual = None
         self.efeitos = {}
 
-        if not pygame.mixer.get_init():
-            try:
+        try:
+            if not pygame.mixer.get_init():
                 pygame.mixer.init(frequency=22050, size=-16, channels=2, buffer=512)
-            except pygame.error:
-                self.ativo = False
-                return
+        except pygame.error:
+            self.ativo = False
+            return
 
         self._carregar_efeitos()
 
     def _gerar_onda_retro(self, freq_inicio, freq_fim, duracao, tipo="quadrada", volume=0.35):
-        """Sintetiza um efeito sonoro 16-bit em memória caso o arquivo .wav ainda não exista."""
+        """Sintetiza rapidamente um efeito sonoro 16-bit em memória."""
         info_mixer = pygame.mixer.get_init()
         if not info_mixer:
             return None
 
         taxa_amostragem, _, canais = info_mixer
-        total_amostras = int(taxa_amostragem * duracao)
-        amostras = array("h")
+        total_amostras = max(1, int(taxa_amostragem * duracao))
+        dois_pi = 2.0 * math.pi
+        passo_fase_base = dois_pi / taxa_amostragem
+        delta_freq = freq_fim - freq_inicio
+        escala_vol = volume * 32767.0
+        sin = math.sin
+
+        dados = [0] * (total_amostras * canais)
         fase = 0.0
+        idx = 0
 
         for i in range(total_amostras):
-            progresso = i / max(1, total_amostragem)
-            freq = freq_inicio + (freq_fim - freq_inicio) * progresso
+            progresso = i / total_amostras
+            freq = freq_inicio + delta_freq * progresso
             envelope = (1.0 - progresso) ** 1.4
 
-            fase += (2.0 * math.pi * freq) / taxa_amostragem
+            fase += freq * passo_fase_base
+            if fase >= dois_pi:
+                fase %= dois_pi
+
             if tipo == "quadrada":
-                onda = 1.0 if math.sin(fase) >= 0 else -1.0
+                onda = 1.0 if fase < math.pi else -1.0
             elif tipo == "triangulo":
-                onda = 2.0 * abs(2.0 * ((fase / (2.0 * math.pi)) % 1.0) - 1.0) - 1.0
-            else:  # seno
-                onda = math.sin(fase)
+                onda = (2.0 * (fase / math.pi) - 1.0) if fase < math.pi else (3.0 - 2.0 * (fase / math.pi))
+            else:
+                onda = sin(fase)
 
-            valor = int(onda * envelope * volume * 32767)
-            valor = max(-32767, min(32767, valor))
+            valor = int(onda * envelope * escala_vol)
+            if valor > 32767:
+                valor = 32767
+            elif valor < -32767:
+                valor = -32767
 
-            amostras.append(valor)
+            dados[idx] = valor
             if canais == 2:
-                amostras.append(valor)
+                dados[idx + 1] = valor
+            idx += canais
 
+        amostras = array("h", dados)
         return pygame.mixer.Sound(buffer=amostras.tobytes())
 
     def _carregar_efeitos(self):
-        # Receitas 16-bit de fallback: (freq_inicio, freq_fim, duracao_seg, forma_onda)
         receitas = {
             "ataque": (320, 110, 0.10, "quadrada"),
             "runa": (580, 920, 0.14, "seno"),
             "acerto": (190, 75, 0.11, "quadrada"),
-            "demonio_morre": (160, 42, 0.32, "quadrada"),
-            "dano": (140, 55, 0.22, "triangulo"),
-            "nucleo": (520, 1040, 0.20, "seno"),
+            "demonio_morre": (160, 42, 0.30, "quadrada"),
+            "dano": (140, 55, 0.20, "triangulo"),
+            "nucleo": (520, 1040, 0.18, "seno"),
             "dialogo": (440, 520, 0.05, "triangulo"),
-            "cura": (330, 660, 0.30, "seno"),
-            "bencao": (392, 784, 0.35, "triangulo"),
-            "reliquia": (261, 784, 0.55, "seno"),
+            "cura": (330, 660, 0.26, "seno"),
+            "bencao": (392, 784, 0.30, "triangulo"),
+            "reliquia": (261, 784, 0.45, "seno"),
         }
 
         for nome, (f1, f2, dur, onda) in receitas.items():
@@ -84,7 +98,10 @@ class GerenciadorAudio:
                         pass
 
             if som_carregado is None:
-                som_carregado = self._gerar_onda_retro(f1, f2, dur, onda)
+                try:
+                    som_carregado = self._gerar_onda_retro(f1, f2, dur, onda)
+                except Exception:
+                    som_carregado = None
 
             if som_carregado:
                 som_carregado.set_volume(self.volume_efeitos)
@@ -98,7 +115,6 @@ class GerenciadorAudio:
             som.play()
 
     def atualizar_trilha(self, sala_x, sala_y, eh_noite):
-        """Troca automaticamente a trilha de fundo conforme a região e o ciclo Dia/Noite."""
         if not self.ativo:
             return
 
