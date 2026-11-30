@@ -5,6 +5,8 @@ from mapa import Mapa, MUNDO
 from jogador import Jogador
 from inimigos import Demonio
 from npcs import GerenciadorNarrativa
+from audio import GerenciadorAudio
+from tela_inicio import executar_tela_inicio
 
 pygame.init()
 tela = pygame.display.set_mode((900, 650))
@@ -19,7 +21,7 @@ SPAWNS_DEMONIOS = {
     (1, 0): [(620, 320, "ar"), (240, 420, "terra")],
     (0, 1): [(320, 220, "ar"), (340, 490, "terra")],
     (0, 2): [],  # Fort Krasia é protegida pelas muralhas rúnicas e pelos Sharum
-    (1, 1): [(620, 240, "ar"), (600, 420, "terra")],  # Guardiões das Ruínas de Anoch
+    (1, 1): [(620, 240, "fogo"), (600, 420, "terra")],  # Guardiões das Ruínas de Anoch
 }
 
 # Coordenada do sarcófago na câmara nordeste das Ruínas de Anoch (1, 1)
@@ -55,6 +57,7 @@ jogador = Jogador(100, 260, "arlen")
 jogador.garantir_posicao_livre(mapa_atual.paredes)
 
 narrativa = GerenciadorNarrativa()
+audio = GerenciadorAudio()
 demonios = []
 espolios = []  # Núcleos demoníacos caídos no chão
 era_noite = False
@@ -62,6 +65,8 @@ mostrar_colisoes = False
 reliquias_resgatadas = False
 tempo_mensagem = 0
 texto_mensagem = ""
+
+executar_tela_inicio(tela, clock, audio)
 
 
 def mostrar_banner(texto, duracao=210):
@@ -94,6 +99,14 @@ while True:
                     msg_retorno = narrativa.avancar_dialogo(jogador)
                     if msg_retorno:
                         mostrar_banner(msg_retorno, 240)
+                        if "Ervas" in msg_retorno:
+                            audio.tocar_efeito("cura")
+                        elif "Melodia" in msg_retorno:
+                            audio.tocar_efeito("bencao")
+                        elif "Mapa" in msg_retorno:
+                            audio.tocar_efeito("nucleo")
+                    else:
+                        audio.tocar_efeito("dialogo")
                 elif evento.key == pygame.K_ESCAPE:
                     narrativa.dialogo_ativo = None
                 continue
@@ -105,18 +118,26 @@ while True:
                 jogador.personagem = "jardir"
                 jogador.configurar_heroi()
             elif evento.key == pygame.K_SPACE:
+                if jogador.cooldown_ataque == 0:
+                    audio.tocar_efeito("ataque")
+                    audio.tocar_efeito("runa")
                 jogador.atacar()
             elif evento.key == pygame.K_e:
                 if npc_perto:
+                    audio.tocar_efeito("dialogo")
                     narrativa.iniciar_conversa(npc_perto, reliquias_resgatadas)
                 elif perto_tumba:
                     reliquias_resgatadas = True
                     jogador.personagem = "jardir"
                     jogador.configurar_heroi()
                     jogador.vida = max(jogador.vida, 150)
+                    audio.tocar_efeito("reliquia")
                     mostrar_banner("Lança e Elmo de Kaji resgatados! Jardir assumiu o combate!", 260)
             elif evento.key == pygame.K_t:
                 tempo_ciclo = (DURACAO_CICLO // 2) if not era_noite else 0
+            elif evento.key == pygame.K_m:
+                mutado = audio.alternar_mudo()
+                mostrar_banner("Áudio silenciado" if mutado else "Áudio ativado", 120)
             elif evento.key == pygame.K_F1:
                 mostrar_colisoes = not mostrar_colisoes
             elif evento.key == pygame.K_r and jogador.vida <= 0:
@@ -125,6 +146,7 @@ while True:
                 jogador = Jogador(100, 260, "arlen")
                 jogador.garantir_posicao_livre(mapa_atual.paredes)
                 narrativa = GerenciadorNarrativa()
+                audio.musica_atual = None
                 tempo_ciclo = 0
                 era_noite = False
                 reliquias_resgatadas = False
@@ -138,6 +160,8 @@ while True:
         fator_noite = (1 - math.cos(progresso)) / 2
         escuridao = int(fator_noite * 205)
         eh_noite = fator_noite > 0.55
+
+        audio.atualizar_trilha(sala_x, sala_y, eh_noite)
 
         if eh_noite and not era_noite:
             demonios = criar_demonios_sala(sala_x, sala_y)
@@ -209,13 +233,16 @@ while True:
                 if demonio not in jogador.atingidos_no_golpe:
                     demonio.vida -= 35 + narrativa.bonus_dano
                     jogador.atingidos_no_golpe.add(demonio)
+                    audio.tocar_efeito("acerto")
 
             for p in jogador.projeteis[:]:
                 if demonio.rect.colliderect(p["rect"]):
                     demonio.vida -= 25 + narrativa.bonus_dano
                     jogador.projeteis.remove(p)
+                    audio.tocar_efeito("acerto")
 
             if demonio.vida <= 0:
+                audio.tocar_efeito("demonio_morre")
                 espolios.append({
                     "rect": pygame.Rect(demonio.rect.centerx - 10, demonio.rect.centery - 10, 20, 20),
                     "pulso": 0,
@@ -226,6 +253,7 @@ while True:
             if demonio.rect.colliderect(jogador.rect) and jogador.invulneravel == 0:
                 jogador.vida -= demonio.dano
                 jogador.invulneravel = 60
+                audio.tocar_efeito("dano")
 
         # Coleta de Núcleos Demoníacos no chão
         for drop in espolios[:]:
@@ -233,6 +261,7 @@ while True:
             if jogador.rect.colliderect(drop["rect"]):
                 narrativa.nucleos_demoniacos += 1
                 espolios.remove(drop)
+                audio.tocar_efeito("nucleo")
                 mostrar_banner(f"Núcleo Demoníaco coletado! ({narrativa.nucleos_demoniacos}/3 para o Mapa de Anoch)", 160)
 
     # Renderização do mundo
