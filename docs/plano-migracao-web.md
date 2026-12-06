@@ -79,11 +79,24 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 | Diálogos e relíquias | Fechar o diálogo antes da última fala cancela o efeito. Repetir a bênção mantém o bônus em dez. A primeira interação válida com a tumba aciona o final, a segunda conserva o estado. |
 | Transições | Recomeçar limpa a progressão da etapa. Trocar apenas de sala conserva o mapa e a bênção, elimina projéteis antigos e coloca o herói fora das paredes. |
 
-**Integração e navegador.** No primeiro PR web, definir os comandos `npm ci`, `npm test` e `npm run build` em `web/` e executá-los na integração contínua. Acrescentar um teste Playwright que abre o build servido em um subdiretório, inicia a jornada por teclado e chega à primeira interação. No PR de campanha, cobrir compra e final com um estado inicial controlado. Manter uma travessia manual completa desde o menu para detectar erros que esse atalho de teste esconderia.
+**Integração e navegador.** No primeiro PR web, definir os comandos `npm ci`, `npm test` e `npm run build` em `web/` e executá-los na integração contínua. Acrescentar um teste Playwright que abre o build servido na raiz do domínio, inicia a jornada por teclado e chega à primeira interação. No PR de campanha, cobrir compra e final com um estado inicial controlado. Manter uma travessia manual completa desde o menu para detectar erros que esse atalho de teste esconderia.
 
 ## Publicação, substituição e retorno
 
-Proposta de hospedagem: GitHub Pages no próprio projeto. Configurar o caminho-base conforme o endereço publicado e enviar apenas o resultado do build. Revisar os nomes reais de imagens (inclusive `lessa.jpeg`), extensões, maiúsculas e a origem dos recursos antes da publicação. Evitar que uma imagem ou faixa opcional ausente impeça a abertura do jogo.
+A hospedagem escolhida é a Vercel no plano Hobby, para distribuição pessoal e não comercial. Quando a primeira versão web tiver um build executável, importar o repositório do GitHub na Vercel e usar esta configuração:
+
+| Campo | Valor |
+| --- | --- |
+| Diretório raiz do projeto | `web` |
+| Framework | Vite |
+| Instalação | `npm ci` com `package-lock.json` versionado em `web/` |
+| Build | `npm run build` |
+| Diretório de saída | `dist`, relativo a `web/` |
+| Branch de produção | `main` |
+
+Manter os recursos necessários ao build dentro de `web/` e servir o jogo na raiz do domínio. Testar cada PR da edição web no endereço de prévia gerado pela Vercel. Após o merge na `main`, conferir o deploy no domínio estável de produção. No lançamento, colocar esse endereço no README e abri-lo em janela privada para confirmar que os jogadores conseguem entrar sem conta.
+
+Revisar os nomes reais de imagens (inclusive `lessa.jpeg`), extensões, maiúsculas e a origem dos recursos antes da publicação. Evitar que uma imagem ou faixa opcional ausente impeça a abertura do jogo.
 
 Após a aprovação da campanha, tornar o link web a entrada principal do README. A retirada dos fontes Python pode ocorrer em PR separado, depois de confirmar que a tag da edição jogável permite recuperá-la e que o build web possui todos os recursos usados. Em caso de regressão no site, republicar o último build web validado ou reverter o PR de lançamento e refazer o deploy. A tag Python permite recuperar a edição desktop; o histórico de builds permite recuperar o site.
 
