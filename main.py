@@ -7,6 +7,12 @@ from inimigos import Demonio
 from npcs import GerenciadorNarrativa
 from audio import GerenciadorAudio
 from tela_inicio import executar_tela_inicio
+from cutscenes import (
+    executar_cutscene_introducao,
+    executar_cutscene_transicao_homem_pintado,
+    executar_cutscene_final,
+)
+from fase_aprendiz import executar_fase_aprendiz
 
 pygame.init()
 tela = pygame.display.set_mode((900, 650))
@@ -66,7 +72,11 @@ reliquias_resgatadas = False
 tempo_mensagem = 0
 texto_mensagem = ""
 
+# Fluxo narrativo inicial: Abertura -> Prólogo -> Fase Aprendiz de Ragen -> Transição Ato II
 executar_tela_inicio(tela, clock, audio)
+executar_cutscene_introducao(tela, clock, audio)
+executar_fase_aprendiz(tela, clock, audio)
+executar_cutscene_transicao_homem_pintado(tela, clock, audio)
 
 
 def mostrar_banner(texto, duracao=210):
@@ -132,6 +142,7 @@ while True:
                     jogador.configurar_heroi()
                     jogador.vida = max(jogador.vida, 150)
                     audio.tocar_efeito("reliquia")
+                    executar_cutscene_final(tela, clock, audio)
                     mostrar_banner("Lança e Elmo de Kaji resgatados! Jardir assumiu o combate!", 260)
             elif evento.key == pygame.K_t:
                 tempo_ciclo = (DURACAO_CICLO // 2) if not era_noite else 0
