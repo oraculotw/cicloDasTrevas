@@ -17,18 +17,18 @@ try {
     await pagina.waitForFunction(rotulo => document.querySelector('canvas')?.getAttribute('aria-label') === rotulo,
       nome, { timeout: 20000 });
   }
-  await conferirTela('Abertura');
+  await conferirTela('Ciclo das Trevas — abertura');
   await pagina.keyboard.press('Enter');
-  await conferirTela('Menu');
+  await conferirTela('Ciclo das Trevas — menu');
   await pagina.keyboard.press('Enter');
-  await conferirTela('Prólogo');
+  await conferirTela('Prólogo · 1/3');
   await pagina.keyboard.press('Escape');
-  await conferirTela('Orientação de Ragen');
+  await conferirTela('Estrada de Miln · instruções de Ragen');
   await pagina.keyboard.press('Enter');
-  await conferirTela('Estrada de Forte Miln');
+  await conferirTela('Estrada de Miln · estacas 4/4');
   await pagina.keyboard.press('Space');
   await pagina.keyboard.down('ArrowRight');
-  await conferirTela('Diálogo em Forte Miln');
+  await conferirTela('Diálogo no Forte Miln · 1/4');
   await pagina.keyboard.up('ArrowRight');
   assert.deepEqual(erros, []);
   console.log('Percurso pelo build de produção confirmado até o diálogo em Forte Miln.');
