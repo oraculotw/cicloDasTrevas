@@ -4,8 +4,18 @@ import {
   OBSTACULOS, MURALHAS, ZONA_FORTE, RAIO_PROTECAO,
 } from './regras/aprendiz.js';
 
-const FUNDO = new URL('../imagens/fundo_abertura.jpeg', import.meta.url).href;
+const FUNDO = new URL('../imagens/fundo_abertura_runas.png', import.meta.url).href;
 const ARLEN = new URL('../imagens/arlen.jpeg', import.meta.url).href;
+const FUNDO_ANOCH = new URL('../imagens/anoch-ruinas.png', import.meta.url).href;
+const ARLEN_ANOCH = new URL('../imagens/arlen-anoch.png', import.meta.url).href;
+const ESTRADA_MILN = new URL('../imagens/estrada-miln.png', import.meta.url).href;
+const GUARDA_ESTACA = new URL('../imagens/guardas-estaca.png', import.meta.url).href;
+const ARLEN_ESTRADA = new URL('../imagens/arlen-estrada.png', import.meta.url).href;
+const RAGEN_ESTRADA = new URL('../imagens/ragen-estrada.png', import.meta.url).href;
+const CUTSCENE_NOITE = new URL('../imagens/cutscene-noite.png', import.meta.url).href;
+const CUTSCENE_TIBBET = new URL('../imagens/cutscene-tibbet.png', import.meta.url).href;
+const CUTSCENE_TRAGEDIA = new URL('../imagens/cutscene-tragedia.png', import.meta.url).href;
+const CUTSCENE_ANOCH = new URL('../imagens/cutscene-anoch.png', import.meta.url).href;
 const PASSO = 1000 / 60;
 const ANOCH_LARGURA = 1900;
 const ANOCH_ALTURA = 1400;
@@ -18,6 +28,18 @@ function sobrepoeRetangulos(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+function pontoDentroDoPoligono(ponto, vertices) {
+  let dentro = false;
+  for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i, i += 1) {
+    const [xi, yi] = vertices[i];
+    const [xj, yj] = vertices[j];
+    const cruza = (yi > ponto.y) !== (yj > ponto.y) &&
+      ponto.x < ((xj - xi) * (ponto.y - yi)) / (yj - yi) + xi;
+    if (cruza) dentro = !dentro;
+  }
+  return dentro;
+}
+
 const PROLOGO = [
   ['PRÓLOGO — O RETORNO DA NOITE', 'noite',
     'Todas as noites, quando o sol se põe sobre Thesa, uma névoa gélida ergue-se do solo trazendo os Terraítas — demônios de pedra, fogo e vento que caçam tudo o que vive.'],
@@ -28,11 +50,18 @@ const PROLOGO = [
 ];
 
 const TRANSICAO = [
-  ['ATO II — O HOMEM PINTADO', 'arlen',
-    'Com o conhecimento reunido nos arquivos de Forte Miln e nas estradas ao lado de Ragen, Arlen compreendeu o que faltava à humanidade: as antigas runas de combate.'],
+  ['ATO II — O MENSAGEIRO', 'arlen',
+    'Por volta dos 24 anos, depois de deixar Tibbet’s Brook ainda menino e passar anos aprendendo e viajando com Ragen, Arlen tornou-se um mensageiro experiente. Conhece as guardas defensivas, mas ainda não carrega runas de combate tatuadas no corpo.'],
   ['ATO II — RUMO ÀS RUÍNAS DE ANOCH', 'arlen',
-    'Anos depois, com o corpo coberto pelas guardas perdidas, o antigo aprendiz partiu para o deserto em busca das Ruínas de Anoch e do legado de Kaji.'],
+    'Um mapa antigo conduz Arlen ao deserto e às ruínas de Anoch. Ele espera encontrar respostas sobre as guardas e o legado de Kaji antes que a noite alcance a estrada.'],
 ];
+
+const QUADROS_NARRATIVOS = {
+  noite: 'cutscene-noite',
+  rancho: 'cutscene-tibbet',
+  tragedia: 'cutscene-tragedia',
+  arlen: 'cutscene-anoch',
+};
 
 const SONS = {
   dialogo: [440, 520, 0.05, 'triangle'],
@@ -338,26 +367,39 @@ class Narrativa extends Tela {
     super('narrativa');
   }
 
+  preload() {
+    this.load.image('cutscene-noite', CUTSCENE_NOITE);
+    this.load.image('cutscene-tibbet', CUTSCENE_TIBBET);
+    this.load.image('cutscene-tragedia', CUTSCENE_TRAGEDIA);
+    this.load.image('cutscene-anoch', CUTSCENE_ANOCH);
+  }
+
   create({ transicao = false } = {}) {
     this.transicao = transicao;
     this.roteiro = transicao ? TRANSICAO : PROLOGO;
     this.pagina = 0;
     this.saindo = false;
-    this.cabecalho = titulo(this, 65, 24, '');
-    painel(this, 65, 62, 770, 315);
-    this.arte = this.add.graphics({ x: 65, y: 62 });
-    this.retrato = this.criarRetrato();
-    this.add.rectangle(65, 62, 770, 315, 0, 0).setOrigin(0).setStrokeStyle(1, 0x5897ab);
-    painel(this, 65, 398, 770, 195);
-    this.narracao = texto(this, 91, 425, '', {
-      fontSize: '21px', lineSpacing: 8, wordWrap: { width: 716 },
+    this.add.rectangle(0, 0, LARGURA, ALTURA, 0x030811).setOrigin(0);
+    this.cabecalho = titulo(this, 38, 20, '', { fontSize: '22px' });
+    this.indiceCena = texto(this, 862, 26, '', { color: OURO, fontSize: '13px' }).setOrigin(1, 0);
+    this.add.rectangle(32, 59, 836, 370, 0x080f19).setOrigin(0)
+      .setStrokeStyle(1, 0x6a8294, 0.75);
+    this.fundoCena = this.add.image(449.5, 246.5, 'cutscene-noite')
+      .setDisplaySize(819, 359).setAlpha(0);
+    this.arte = this.add.graphics({ x: 40, y: 67 }).setScale(1.064, 1.14);
+    this.add.rectangle(40, 67, 819, 359, 0, 0).setOrigin(0).setStrokeStyle(1, 0x5897ab, 0.8);
+    this.add.rectangle(32, 441, 836, 162, 0x08121f, 0.97).setOrigin(0)
+      .setStrokeStyle(1, 0x47768b, 0.9);
+    this.add.rectangle(32, 441, 5, 162, 0x55cfe8, 0.8).setOrigin(0);
+    this.narracao = texto(this, 58, 461, '', {
+      fontSize: '20px', lineSpacing: 7, wordWrap: { width: 778 },
     });
-    this.dica = texto(this, 810, 555, 'Espaço / Enter · Continuar', { color: AZUL })
+    this.dica = texto(this, 846, 574, 'Espaço / Enter · Continuar', { color: AZUL })
       .setOrigin(1, 0).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.proxima());
-    texto(this, 833, 35, 'Esc · Pular', { fontSize: '14px', color: CINZA }).setOrigin(1, 0)
+    texto(this, 862, 45, 'Esc · Pular', { fontSize: '13px', color: CINZA }).setOrigin(1, 0)
       .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.sair());
-    this.indicadorSom();
+    this.indicadorSom(862, 617);
     this.teclado((codigo) => {
       if (codigo === 'Escape') this.sair();
       else if (avancar(codigo)) this.proxima();
@@ -365,40 +407,29 @@ class Narrativa extends Tela {
     this.mostrarPagina();
   }
 
-  criarRetrato() {
-    if (this.textures.exists('arlen-folha')) {
-      if (!this.textures.exists('arlen-retrato')) {
-        const textura = this.textures.createCanvas('arlen-retrato', 126, 183);
-        const imagem = this.textures.get('arlen-folha').getSourceImage();
-        const contexto = textura.getContext();
-        contexto.drawImage(imagem, 47, 9, 126, 183, 0, 0, 126, 183);
-        const recorte = contexto.getImageData(0, 0, 126, 183);
-        for (let i = 0; i < recorte.data.length; i += 4) {
-          const [r, g, b] = recorte.data.subarray(i, i + 3);
-          if (r > 103 && r < 140 && Math.max(r, g, b) - Math.min(r, g, b) < 7) {
-            recorte.data[i + 3] = 0;
-          }
-        }
-        contexto.putImageData(recorte, 0, 0);
-        textura.refresh();
-      }
-      return this.add.image(450, 240, 'arlen-retrato').setScale(0.85);
-    }
-    const retrato = this.add.graphics({ x: 450, y: 224 }).setScale(2.8);
-    figura(retrato, 0, -18, 0x29485e, 0x70dcf0);
-    return retrato;
-  }
-
   mostrarPagina() {
     const [nome, tipo, fala] = this.roteiro[this.pagina];
     this.rotular(`${this.transicao ? 'Transição' : 'Prólogo'} · ${this.pagina + 1}/${this.roteiro.length}`);
     this.cabecalho.setText(nome);
+    this.indiceCena.setText(`${String(this.pagina + 1).padStart(2, '0')}  /  ${String(this.roteiro.length).padStart(2, '0')}`);
     this.fala = fala;
     this.caracteres = 0;
     this.narracao.setText('');
     this.dica.setText('Espaço / Enter · Mostrar texto');
-    quadroNarrativo(this.arte, tipo);
-    this.retrato.setVisible(tipo === 'arlen');
+    this.arte.clear();
+    const texturaCena = QUADROS_NARRATIVOS[tipo];
+    const imagem = this.textures.get(texturaCena).getSourceImage();
+    const proporcaoQuadro = 819 / 359;
+    const proporcaoImagem = imagem.width / imagem.height;
+    const larguraRecorte = proporcaoImagem > proporcaoQuadro
+      ? imagem.height * proporcaoQuadro : imagem.width;
+    const alturaRecorte = proporcaoImagem > proporcaoQuadro
+      ? imagem.height : imagem.width / proporcaoQuadro;
+    this.fundoCena.setTexture(texturaCena)
+      .setCrop((imagem.width - larguraRecorte) / 2, (imagem.height - alturaRecorte) / 2,
+        larguraRecorte, alturaRecorte)
+      .setDisplaySize(819, 359).setAlpha(0);
+    this.tweens.add({ targets: this.fundoCena, alpha: 1, duration: 520, ease: 'Sine.Out' });
   }
 
   proxima() {
@@ -433,21 +464,14 @@ class Narrativa extends Tela {
 }
 
 function desenharEstrada(g) {
-  g.fillStyle(0x10212b).fillGradientStyle(0x0c1724, 0x121d2a, 0x0b1820, 0x142c36).fillRect(0, 70, 900, 580);
-  for (let i = 0; i < 78; i++) {
-    const x = (i * i * 83) % 756;
-    const y = 84 + (i * 97) % 550;
-    g.fillStyle(0x36565c, 0.3).fillEllipse(x, y, 4 + i % 7, 3);
-  }
-  g.fillStyle(0x252a35).fillRect(0, 275, 900, 130);
-  g.fillStyle(0x43515a, 0.75).fillRect(0, 275, 900, 2).fillRect(0, 404, 900, 2);
-  for (let i = 0; i < 46; i++) {
-    const y = 280 + (i * 39) % 116;
-    g.fillStyle(0x5f5c61, 0.27).fillEllipse((i * 37) % 733, y, 6, 2);
-  }
-  retangulo(g, ZONA_FORTE, 0x142f44, 0x67e4f6);
+  // A arte do cenário fica abaixo; estes contornos mantêm legíveis as áreas
+  // de colisão sem redesenhar o fundo vetorial por cima da ilustração.
+  const { x, y, w, h } = ZONA_FORTE;
+  g.fillStyle(0x07111b, 0.16).fillRect(x, y, w, h);
+  g.lineStyle(1, 0x79dced, 0.24).strokeRect(x, y, w, h);
   for (const parede of MURALHAS) {
-    retangulo(g, parede, 0x222d3c, 0x52798e);
+    g.fillStyle(0x101a27, 0.64).fillRect(parede.x, parede.y, parede.w, parede.h);
+    g.lineStyle(1, 0x61717c, 0.62).strokeRect(parede.x, parede.y, parede.w, parede.h);
     const direita = parede.x + parede.w;
     for (let y = parede.y + 16; y < parede.y + parede.h; y += 18) {
       g.lineStyle(1, 0x465564, 0.65).lineBetween(parede.x, y, direita, y);
@@ -471,9 +495,6 @@ function desenharEstrada(g) {
 const PAREDES_ANOCH = [
   { x: 455, y: 250, w: 42, h: 195 },
   { x: 570, y: 265, w: 40, h: 180 },
-  // A ravina liga as bordas norte e sul; só a ponte central permite cruzá-la.
-  { x: 1200, y: 0, w: 78, h: 612 },
-  { x: 1200, y: 670, w: 78, h: 730 },
   // O acesso às ruínas fica voltado para a estrada; os fundos permanecem fechados.
   { x: 1430, y: 90, w: 335, h: 28 },
   { x: 1430, y: 90, w: 34, h: 190 },
@@ -483,8 +504,11 @@ const PAREDES_ANOCH = [
   { x: 1510, y: 255, w: 255, h: 48 },
 ];
 
-const INSCRICAO_ANOCH = { x: 855, y: 710 };
-const ACAMPAMENTO_ANOCH = { x: 360, y: 1030 };
+const RAVINA_ANOCH = { x: 1175, y: 0, w: 170, h: ANOCH_ALTURA };
+// Corredor largo alinhado ao tabuleiro diagonal e às duas entradas da ponte.
+const PONTE_ANOCH = [[900, 670], [990, 950], [1540, 640], [1450, 380]];
+
+const INSCRICAO_ANOCH = { x: 835, y: 660 };
 const PORTAO_ANOCH = { x: 1655, y: 175 };
 const FRENTE_PORTAO_ANOCH = {
   x: PORTAO_ANOCH.x - 190,
@@ -493,117 +517,18 @@ const FRENTE_PORTAO_ANOCH = {
   h: 185,
 };
 
-function caminho(g, pontos, largura, cor, alpha = 1) {
-  g.lineStyle(largura, cor, alpha).beginPath().moveTo(pontos[0][0], pontos[0][1]);
-  pontos.slice(1).forEach(([x, y]) => g.lineTo(x, y));
-  g.strokePath();
-}
-
-function desenharAreaAnoch(g) {
-  g.fillStyle(0x55463f).fillGradientStyle(0x6d5546, 0x54433e, 0x29303c, 0x202937)
-    .fillRect(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
-
-  // Faixas de terreno e manchas de cascalho dão escala sem competir com a leitura das rotas.
-  for (let i = 0; i < 360; i++) {
-    const x = 22 + ((i * 173 + i * i * 13) % (ANOCH_LARGURA - 44));
-    const y = 35 + ((i * 257 + i * i * 7) % (ANOCH_ALTURA - 70));
-    const tom = [0x79604c, 0x69564b, 0x88705a, 0x3b3b40][i % 4];
-    g.fillStyle(tom, 0.16 + (i % 4) * 0.035).fillEllipse(x, y, 10 + i % 19, 3 + i % 7);
-  }
-
-  // O curso de água corta o mapa de norte a sul; a ponte é a única travessia.
-  poligono(g, 0x171d2a, [[1180, 0], [1282, 0], [1305, 360], [1320, 455],
-    [1285, 565], [1278, 612], [1200, 612], [1192, 535], [1175, 430]]);
-  poligono(g, 0x34424c, [[1200, 0], [1268, 0], [1288, 360], [1300, 455],
-    [1270, 565], [1265, 612], [1220, 612], [1212, 535], [1195, 430]]);
-  poligono(g, 0x171d2a, [[1200, 670], [1278, 670], [1300, 830],
-    [1268, 1070], [1285, 1400], [1150, 1400], [1188, 1155],
-    [1160, 810], [1195, 745]]);
-  poligono(g, 0x34424c, [[1220, 670], [1260, 670], [1280, 830],
-    [1245, 1070], [1260, 1400], [1180, 1400], [1215, 1155],
-    [1185, 810], [1215, 745]]);
-  caminho(g, [[1168, 630], [1236, 620], [1310, 632]], 15, 0x80634e);
-  caminho(g, [[1168, 630], [1236, 620], [1310, 632]], 7, 0xb59470);
-  for (let x = 1180; x <= 1290; x += 22) {
-    g.lineStyle(2, 0x493a36, 0.9).lineBetween(x, 620, x + 2, 642);
-  }
-
-  // Estrada principal e trilha em laço pelo aqueduto.
-  const principal = [[150, 1260], [280, 1130], [440, 1080], [600, 970],
-    [745, 880], [900, 790], [1050, 730], [1175, 650], [1325, 625],
-    [1430, 500], [1535, 365], [1690, 205]];
-  const desvio = [[435, 1080], [470, 930], [465, 800], [530, 670],
-    [665, 605], [810, 650], [900, 790]];
-  caminho(g, principal, 118, 0x3b3436, 0.42);
-  caminho(g, principal, 86, 0x98775d);
-  caminho(g, principal, 5, 0xc2a17b, 0.25);
-  caminho(g, desvio, 74, 0x3b3436, 0.38);
-  caminho(g, desvio, 49, 0x80664f);
-  caminho(g, desvio, 3, 0xb08a65, 0.3);
-
-  // Aqueduto quebrado: pilares espaçados e arcos caídos formam o marco do desvio.
-  for (const [x, y] of [[385, 525], [515, 485], [650, 500], [780, 535]]) {
-    g.fillStyle(0x342f33).fillEllipse(x + 5, y + 16, 75, 27);
-    g.fillStyle(0x8b7158).fillRoundedRect(x - 17, y - 30, 34, 64, 5);
-    g.fillStyle(0xb08d6a).fillRect(x - 23, y - 33, 46, 9);
-    g.fillStyle(0x59483e).fillRect(x - 12, y - 18, 8, 43).fillRect(x + 5, y - 18, 5, 43);
-  }
-  caminho(g, [[365, 495], [434, 450], [515, 456], [572, 475]], 13, 0x80664f, 0.8);
-  caminho(g, [[625, 465], [690, 450], [748, 482], [800, 510]], 10, 0x80664f, 0.7);
-
-  // Acampamento de estudo, acolhedor à distância, sem círculo de proteção contra Terraítas.
-  g.fillStyle(0x302a2b, 0.7).fillEllipse(ACAMPAMENTO_ANOCH.x, ACAMPAMENTO_ANOCH.y + 28, 190, 66);
-  g.fillStyle(0x51423a).fillRoundedRect(ACAMPAMENTO_ANOCH.x - 82, ACAMPAMENTO_ANOCH.y - 8, 92, 48, 6);
-  poligono(g, 0x78604b, [[ACAMPAMENTO_ANOCH.x - 91, ACAMPAMENTO_ANOCH.y - 6],
-    [ACAMPAMENTO_ANOCH.x - 38, ACAMPAMENTO_ANOCH.y - 49],
-    [ACAMPAMENTO_ANOCH.x + 16, ACAMPAMENTO_ANOCH.y - 6]]);
-  g.fillStyle(0x5d4c3d).fillRect(ACAMPAMENTO_ANOCH.x + 30, ACAMPAMENTO_ANOCH.y - 4, 61, 37);
-  g.fillStyle(0xa58a67).fillRect(ACAMPAMENTO_ANOCH.x + 23, ACAMPAMENTO_ANOCH.y - 10, 74, 8);
-  g.fillStyle(0xd86e3c, 0.22).fillCircle(ACAMPAMENTO_ANOCH.x + 44, ACAMPAMENTO_ANOCH.y + 52, 38);
-  g.fillStyle(0x693d31).fillEllipse(ACAMPAMENTO_ANOCH.x + 44, ACAMPAMENTO_ANOCH.y + 52, 32, 14);
-  poligono(g, 0xf1a054, [[ACAMPAMENTO_ANOCH.x + 44, ACAMPAMENTO_ANOCH.y + 40],
-    [ACAMPAMENTO_ANOCH.x + 54, ACAMPAMENTO_ANOCH.y + 55],
-    [ACAMPAMENTO_ANOCH.x + 43, ACAMPAMENTO_ANOCH.y + 64],
-    [ACAMPAMENTO_ANOCH.x + 37, ACAMPAMENTO_ANOCH.y + 52]]);
-
-  // Monólito: a inscrição é parte da pedra e não recebe marcador de missão.
-  g.fillStyle(0x302c30).fillEllipse(INSCRICAO_ANOCH.x + 8, INSCRICAO_ANOCH.y + 31, 92, 32);
-  poligono(g, 0x79624e, [[INSCRICAO_ANOCH.x - 30, INSCRICAO_ANOCH.y + 35],
-    [INSCRICAO_ANOCH.x - 25, INSCRICAO_ANOCH.y - 42],
-    [INSCRICAO_ANOCH.x - 5, INSCRICAO_ANOCH.y - 63],
-    [INSCRICAO_ANOCH.x + 27, INSCRICAO_ANOCH.y - 57],
-    [INSCRICAO_ANOCH.x + 39, INSCRICAO_ANOCH.y + 35]]);
-  g.lineStyle(3, 0xb49570, 0.8).lineBetween(INSCRICAO_ANOCH.x - 8, INSCRICAO_ANOCH.y - 28,
-    INSCRICAO_ANOCH.x + 3, INSCRICAO_ANOCH.y + 14);
-  g.lineStyle(2, 0xb49570, 0.75).lineBetween(INSCRICAO_ANOCH.x - 8, INSCRICAO_ANOCH.y - 8,
-    INSCRICAO_ANOCH.x + 15, INSCRICAO_ANOCH.y - 18);
-  g.lineStyle(2, 0xb49570, 0.75).lineBetween(INSCRICAO_ANOCH.x - 4, INSCRICAO_ANOCH.y + 1,
-    INSCRICAO_ANOCH.x + 17, INSCRICAO_ANOCH.y + 11);
-
-  // Ruínas no horizonte do percurso; a parede traseira bloqueia o acesso por fora.
-  g.fillStyle(0x322e36, 0.65).fillEllipse(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 62, 360, 82);
-  for (const [x, y, w, h] of [[1490, 170, 36, 100], [1540, 125, 45, 145],
-    [1605, 160, 38, 110], [1690, 105, 44, 165], [1760, 150, 34, 122]]) {
-    g.fillStyle(0x6e5b4e).fillRect(x, y, w, h);
-    g.fillStyle(0x9a7b5d).fillRect(x - 5, y - 5, w + 10, 9);
-    g.fillStyle(0x483d3d).fillRect(x + 6, y + 13, 5, h - 22);
-  }
-  g.lineStyle(10, 0x826b55).strokeCircle(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10, 56);
-  g.fillStyle(0x302d36).fillCircle(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10, 43);
-
-  // Pedras de borda e entulho mantêm a leitura das áreas transitáveis.
-  for (const [x, y, raio] of [[220, 980, 30], [325, 875, 22], [720, 1050, 32],
-    [980, 530, 28], [1080, 465, 22], [1410, 840, 31], [1530, 735, 24],
-    [1060, 1020, 36], [810, 405, 28], [590, 360, 33]]) {
-    g.fillStyle(0x352f34).fillEllipse(x + 5, y + 9, raio * 2, raio * 0.85);
-    g.fillStyle(0x75604f).fillEllipse(x, y, raio * 1.6, raio);
-    g.fillStyle(0x9b7c5c, 0.55).fillEllipse(x - raio * 0.2, y - raio * 0.22, raio, raio * 0.38);
-  }
+function desenharAtmosferaAnoch(g) {
+  g.fillStyle(0x111b29, 0.07).fillRect(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
 }
 
 class Anoch extends Tela {
   constructor() {
     super('anoch');
+  }
+
+  preload() {
+    this.load.image('anoch-ruinas', FUNDO_ANOCH);
+    this.load.image('arlen-anoch', ARLEN_ANOCH);
   }
 
   create() {
@@ -615,12 +540,16 @@ class Anoch extends Tela {
     this.desfocada = document.hidden;
     this.passo = this.input.keyboard.addKeys('A,D,W,S,LEFT,RIGHT,UP,DOWN');
 
-    const fundo = this.add.graphics().setDepth(0);
-    desenharAreaAnoch(fundo);
+    this.add.image(0, 0, 'anoch-ruinas').setOrigin(0)
+      .setDisplaySize(ANOCH_LARGURA, ANOCH_ALTURA).setDepth(0);
+    const atmosfera = this.add.graphics().setDepth(1);
+    desenharAtmosferaAnoch(atmosfera);
     this.cameras.main.setBounds(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
     this.alvoCamera = this.add.zone(this.arlen.x + 12, this.arlen.y + 17, 1, 1);
     this.cameras.main.startFollow(this.alvoCamera, true, 0.08, 0.08);
     this.atores = this.add.graphics().setDepth(5);
+    this.spriteArlen = this.add.image(0, 0, 'arlen-anoch')
+      .setDisplaySize(48, 62).setDepth(5.5);
 
     this.indicadorPortao = this.add.container(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10).setDepth(6);
     const brilhoPortao = this.add.graphics();
@@ -745,6 +674,10 @@ class Anoch extends Tela {
   colide(corpo) {
     if (corpo.x < 12 || corpo.y < 84 || corpo.x + corpo.w > ANOCH_LARGURA - 12 ||
         corpo.y + corpo.h > ANOCH_ALTURA - 12) return true;
+    if (sobrepoeRetangulos(corpo, RAVINA_ANOCH)) {
+      const centroArlen = { x: corpo.x + corpo.w / 2, y: corpo.y + corpo.h / 2 };
+      if (!pontoDentroDoPoligono(centroArlen, PONTE_ANOCH)) return true;
+    }
     return PAREDES_ANOCH.some((parede) => sobrepoeRetangulos(corpo, parede));
   }
 
@@ -767,7 +700,7 @@ class Anoch extends Tela {
   renderizar() {
     const g = this.atores;
     g.clear();
-    figura(g, this.arlen.x + this.arlen.w / 2, this.arlen.y, 0x3b5265, 0xc29b5e);
+    this.spriteArlen.setPosition(this.arlen.x + this.arlen.w / 2, this.arlen.y + 31);
     const centroArlen = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
     const pertoInscricao = Math.hypot(centroArlen.x - INSCRICAO_ANOCH.x, centroArlen.y - INSCRICAO_ANOCH.y) < 90;
     const pertoPortao = centroArlen.x >= FRENTE_PORTAO_ANOCH.x &&
@@ -785,15 +718,28 @@ class Estrada extends Tela {
     super('estrada');
   }
 
+  preload() {
+    this.load.image('estrada-miln', ESTRADA_MILN);
+    this.load.image('guarda-estaca', GUARDA_ESTACA);
+    this.load.image('arlen-estrada', ARLEN_ESTRADA);
+    this.load.image('ragen-estrada', RAGEN_ESTRADA);
+  }
+
   create() {
     this.estado = criarAprendiz();
     this.entrada = {};
     this.acumulado = 0;
     this.desfocada = document.hidden;
     this.avisoAte = 0;
+    this.add.image(0, 70, 'estrada-miln').setOrigin(0).setDisplaySize(900, 580);
     desenharEstrada(this.add.graphics());
+    this.guardasEstaca = Array.from({ length: 4 }, () => this.add.image(0, 0, 'guarda-estaca')
+      .setDisplaySize(RAIO_PROTECAO * 2, RAIO_PROTECAO * 1.3)
+      .setAlpha(0).setVisible(false));
     texto(this, 819, 277, 'FORTE MILN', { color: AZUL, fontSize: '12px' }).setOrigin(0.5, 0);
     this.atores = this.add.graphics();
+    this.spriteRagen = this.add.image(0, 0, 'ragen-estrada').setDisplaySize(54, 66);
+    this.spriteArlen = this.add.image(0, 0, 'arlen-estrada').setDisplaySize(50, 64);
     this.nomeRagen = texto(this, 0, 0, 'Ragen', { color: AZUL, fontSize: '14px' }).setOrigin(0.5, 1);
     this.nomeArlen = texto(this, 0, 0, 'Arlen', { fontSize: '14px' }).setOrigin(0.5, 1);
     painel(this, 16, 12, 868, 48);
@@ -885,18 +831,24 @@ class Estrada extends Tela {
     const { arlen, ragen, demonios, estacas, invulneravel, tick, vida, estoque, dialogo, protegido } = this.estado;
     const g = this.atores;
     g.clear();
-    for (const { x, y, tempo } of estacas) {
+    this.guardasEstaca.forEach((guarda) => guarda.setVisible(false));
+    estacas.forEach(({ x, y, tempo }, indice) => {
       const intensidade = Math.min(1, tempo / 60);
-      g.fillStyle(0x38caee, 0.16 * intensidade).fillCircle(x, y, RAIO_PROTECAO);
-      g.lineStyle(2, 0x8cf1ff, 0.8 * intensidade).strokeCircle(x, y, RAIO_PROTECAO);
+      const guarda = this.guardasEstaca[indice];
+      guarda?.setPosition(x, y).setAlpha(0.42 * intensidade).setVisible(true);
+      g.fillStyle(0x38caee, 0.045 * intensidade).fillEllipse(
+        x, y, RAIO_PROTECAO * 2, RAIO_PROTECAO * 1.3,
+      );
+      g.lineStyle(1, 0x8cf1ff, 0.35 * intensidade).strokeEllipse(
+        x, y, RAIO_PROTECAO * 2, RAIO_PROTECAO * 1.3,
+      );
       g.fillStyle(0xd8bc8a).fillRect(x - 3, y - 12, 6, 24);
       g.fillStyle(0x92eeff, intensidade).fillCircle(x, y - 12, 4);
-    }
+    });
     for (const { x, y, w } of demonios) monstro(g, x + w / 2, y);
-    figura(g, ragen.x + ragen.w / 2, ragen.y, 0x32648c, 0xe6b760);
-    if (invulneravel === 0 || Math.floor(tick / 4) % 2 === 0) {
-      figura(g, arlen.x + arlen.w / 2, arlen.y, 0x3b8abc, 0x9eecf9);
-    }
+    this.spriteRagen.setPosition(ragen.x + ragen.w / 2, ragen.y + 32);
+    this.spriteArlen.setPosition(arlen.x + arlen.w / 2, arlen.y + 31)
+      .setVisible(invulneravel === 0 || Math.floor(tick / 4) % 2 === 0);
     this.nomeRagen.setPosition(ragen.x + ragen.w / 2, ragen.y - 3);
     this.nomeArlen.setPosition(arlen.x + arlen.w / 2, arlen.y - 3);
     this.vidaHud.setText(`Vida ${vida}/100${protegido ? '  ·  Protegido' : ''}`)

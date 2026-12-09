@@ -22,6 +22,17 @@ Marcos planejados:
 
 A traição ligada à lança é o ponto de passagem planejado entre campanhas. A cena depende de conferência das motivações e circunstâncias exatas nos livros.
 
+### Aparência e progressão de Arlen
+
+- **Idade aproximada:** Arlen nasce em 308 A.R., deixa Tibbet’s Brook em 319 A.R. e a cronologia da wiki situa a jornada de Anoch Sun em 332 A.R.; isso o coloca por volta dos 24 anos na primeira visita. A idade exata depende do mês de nascimento, que a cronologia não informa.
+- **Na primeira chegada a Anoch:** Arlen é um mensageiro adulto e guardador de runas experiente, ainda com cabelo e sem guardas de combate tatuadas no corpo. Ele conhece e usa guardas defensivas comuns.
+- **Depois do arco de Anoch:** após descobrir as guardas antigas e sobreviver à provação que se segue, Arlen assume a identidade visual de **O Protegido**, com guardas permanentes pelo corpo. A cabeça raspada será usada como parte dessa transformação visual no jogo.
+- O trecho jogável atual termina diante do portão fechado. A tumba e a transformação de Arlen ficam para uma etapa posterior; não antecipar as tatuagens ou a aparência de O Protegido na estrada.
+
+Essa sequência adapta a cronologia da obra ao jogo: Arlen descobre a lança em Anoch antes de começar a tatuar as guardas no corpo; a aparência de cabeça raspada é descrita mais adiante na série. A distância exata entre conhecer Jardir e chegar a Anoch permanece em aberto.
+
+Referências para a estimativa: [resumo de *The Warded Man*](https://www.supersummary.com/the-warded-man/summary/) e [cronologia da série](https://thedemoncycle.fandom.com/wiki/The_Demon_Cycle_Timeline). As idades e datas devem ser conferidas na obra antes de fechar a cronologia definitiva.
+
 ## Campanha II — Ahmann Jardir
 
 **Foco dramático:** acompanhar a formação e as convicções de Jardir para que o jogador compreenda suas motivações no conflito com Arlen.

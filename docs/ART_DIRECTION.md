@@ -28,11 +28,19 @@ Florestas densas, aldeias, estradas e construções de madeira e pedra. Usar ver
 
 Desertos, cânions, templos, fortalezas e arenas em arenito, ocres, dourados e sombras profundas. A escala monumental e a composição ordenada comunicam uma identidade cultural e militar própria. Vestimentas, símbolos e espaços devem ser pesquisados sem reduzir a cultura a estereótipos.
 
+### Anoch
+
+As ruínas ficam no deserto e devem parecer antigas, parcialmente soterradas e anteriores às cidades atuais. A rota até o portão usa estrada de pedra, ravina, ponte estreita, aqueduto quebrado, monólito e acampamento de estudo. Na primeira chegada, Arlen é um mensageiro adulto com cabelo e equipamento de viagem; não mostrar tatuagens de combate antes da conclusão do arco. A transformação em **O Protegido**, com guardas permanentes e cabeça raspada, pertence à etapa posterior a Anoch.
+
 ## Iluminação e interface
 
 A iluminação deve comunicar estado e risco. O jogador precisa distinguir rotas, obstáculos, abrigo, inimigos, interações e inscrições em todos os períodos.
 
 Mostrar apenas informações úteis ao momento: objetivo, vida, estado de proteção, interações próximas e atalhos pertinentes. Exibir indicações contextuais de teclado ou gamepad conforme o dispositivo. Manter diário e símbolos acessíveis sem cobrir a área jogável.
+
+## Tela de abertura
+
+A imagem de abertura apresenta um Terraíta contido por um círculo de guardas defensivas. Os glifos ficam em volta do demônio como uma barreira fechada, seguindo o conceito de runas já aprovado. A moldura externa permanece limpa, sem glifos decorativos. Usar brilho azul-ciano contido e preservar contraste para o título e o comando de início.
 
 ## Referências de experiência
 
@@ -41,3 +49,5 @@ A observação contextual de *Crimson Desert* serve como referência de interaç
 ## Produção de arte
 
 Antes de criar assets em escala, definir resolução lógica, tamanho de tile, escala de personagem, paleta e padrão de animação. Separar arte de referência, protótipos e assets aprovados; registrar origem e licença de cada recurso.
+
+As imagens futuras devem usar os glifos individuais de [web/imagens/wards](../web/imagens/wards/) como referência gráfica. Preservar seus contornos e proporções; aplicar as wards defensivas em cercas, portas, marcos e pedras gravadas. Não inventar variantes dos glifos nem antecipar as tatuagens de combate de Arlen antes da conclusão do arco de Anoch.
