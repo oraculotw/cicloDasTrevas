@@ -6,20 +6,21 @@
 
 - Revisar GDD, lore, narrativa, arte, level design, gameplay, arquitetura, roadmap e plano de migração.
 - Registrar decisões aprovadas, hipóteses e pendências de pesquisa.
-- Adicionar as imagens conceituais aprovadas ao repositório.
+- Manter as imagens conceituais aprovadas no repositório e referenciá-las na direção artística.
 - Rever README para refletir a migração integral para JavaScript.
 
 **Saída:** documentação consistente e branch revisável.
 
 ## Fase 2 — Auditar e estabelecer a referência
 
-- Inspecionar main, branches e PRs abertas.
+- Inspecionar o estado atual da `main` e da implementação web integrada.
 - Confirmar qual versão Python representa a campanha de comparação.
 - Jogar e registrar o percurso de referência.
+- Comparar a fatia web da abertura, prólogo e estrada de Miln com a referência Python.
 - Identificar diferenças entre código, README e planos.
 - Definir decisões pendentes de combate, cura, troca de protagonista e progressão.
 
-**Saída:** relatório de paridade com critérios verificáveis.
+**Saída:** relatório de paridade com critérios verificáveis para a primeira fatia web.
 
 ## Fase 3 — Confirmar fundação JavaScript
 
@@ -32,7 +33,7 @@
 
 ## Fase 4 — Completar a fatia vertical: Estrada de Miln
 
-- Entregar menu, prólogo, estrada, estacas, interações com Ragen e transição.
+- Completar e validar a fatia web já iniciada: menu, prólogo, estrada, estacas, interações com Ragen e transição.
 - Implementar uma região pequena com preparação e ameaça noturna.
 - Demonstrar a direção de arte e a legibilidade da interface.
 - Incluir teclado e gamepad desde a primeira versão jogável.

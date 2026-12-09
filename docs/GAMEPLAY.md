@@ -19,6 +19,8 @@ Fluxo planejado:
 
 As propriedades, materiais, superfícies e combinações dependem da lore e devem ser confirmadas antes da implementação definitiva.
 
+As runas devem ser descobertas por observação de inscrições e sinais no mundo. Depois da descoberta, o jogador poderá estudá-las em locais apropriados — por exemplo, uma bancada ou uma fogueira preparada — e desenvolver seu domínio em uma árvore de habilidades específica de cada protagonista. A forma exata de desbloqueio e os efeitos continuam sujeitos à validação da lore e a protótipos.
+
 ## Proteções
 
 A proteção depende da combinação entre símbolo, material, superfície, disposição e contexto. Fogueira comum não equivale a proteção contra Terraítas. O jogador deve inspecionar o estado das guardas e compreender falhas ou lacunas antes da noite.
@@ -42,7 +44,7 @@ Elden Ring serve como referência para locais de descanso; persistência entre s
 ## Controles e acessibilidade
 
 - Teclado e mouse desde a primeira versão web.
-- Gamepad detectado pela Gamepad API; Xbox e controles USB/Bluetooth são alvos.
+- Gamepad detectado pela Gamepad API; controles Xbox, USB e Bluetooth são alvos.
 - Camada de entrada independente, com mapeamento de ações.
 - Interface contextual ao dispositivo.
 - Remapeamento previsto para etapa posterior.

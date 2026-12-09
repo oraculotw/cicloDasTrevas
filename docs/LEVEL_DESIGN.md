@@ -2,6 +2,14 @@
 
 **Estado:** princípios aprovados; mapas, dimensões e rotas são hipóteses até serem prototipados.
 
+## Diretrizes aprovadas para exploração
+
+- Construir áreas locais amplas, com espaço para exploração livre, rotas alternativas e descobertas graduais.
+- Fazer runas e pistas serem encontradas pela observação do ambiente, em vez de depender apenas de marcadores de missão.
+- Permitir que o jogador leve o conhecimento encontrado a locais de estudo, como bancadas ou fogueiras preparadas, para aprender usos e desbloquear habilidades.
+- Usar uma árvore de habilidades para organizar a progressão de cada protagonista, com caminhos próprios para Arlen e Jardir.
+- Tratar *Crimson Desert* como referência de interação de observação, sem copiar sua apresentação ou seus sistemas.
+
 ## Estrutura do mundo
 
 O jogo terá um mapa-múndi para viagens entre regiões e áreas locais amplas para exploração direta. O mapa-múndi orienta deslocamento e contexto; cada área local oferece escolhas de rota, pontos de interesse e possibilidade de retorno.
@@ -32,7 +40,7 @@ Uma fogueira comum pode ser ponto de descanso ou estudo, mas não protege contra
 
 ## Referência para prototipagem
 
-Dimensões preliminares: interiores 32×32 tiles; aldeias pequenas 64×64; cidades 128×128; florestas e estradas 256×256; grandes regiões 512×512; tile de referência 32 pixels. São hipóteses. Medir densidade de conteúdo, câmera, memória, carregamento e desempenho antes de fixá-las.
+As áreas devem ser grandes o bastante para exploração e revisita, mas as dimensões permanecem abertas. As medidas preliminares abaixo são apenas hipóteses: interiores 32×32 tiles; aldeias pequenas 64×64; cidades 128×128; florestas e estradas 256×256; grandes regiões 512×512; tile de referência 32 pixels. Medir densidade de conteúdo, câmera, memória, carregamento e desempenho antes de fixá-las.
 
 ## Checklist por mapa
 

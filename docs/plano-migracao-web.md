@@ -2,7 +2,9 @@
 
 **Decisão aprovada:** o jogo será integralmente migrado para JavaScript e terá o navegador como plataforma-alvo. A versão Python será preservada como referência durante a conversão, não como produto paralelo permanente.
 
-**Estado técnico:** há um protótipo web em revisão nas branches e PRs abertas. Phaser 3 e Vite são a base atual do protótipo; confirmar a arquitetura em auditoria antes de ampliar a conversão.
+**Estado técnico:** a primeira fatia web — abertura, prólogo e estrada de Miln — foi integrada à `main` pela PR #5. O protótipo usa Phaser 3 e Vite; revisar a implementação e sua paridade com a campanha Python antes de ampliar a conversão.
+
+**Fluxo de trabalho atual:** desenvolver e revisar primeiro no checkout local. Criar commits após a revisão local e enviar ao GitHub quando a mudança estiver pronta para PR.
 
 ## Objetivo
 
@@ -26,7 +28,7 @@ Disponibilizar a experiência por um link, sem instalação de Python pelo jogad
 5. Identificar conteúdo e decisões narrativas pendentes de conferência nos livros.
 6. Reproduzir o percurso de referência e registrar a revisão manual.
 
-As PRs abertas na data desta revisão devem ser examinadas e integradas pela ordem de dependência antes de serem tratadas como comportamento consolidado.
+O primeiro recorte web já integrado deve ser tratado como base de trabalho, ainda sujeito à auditoria de paridade. Não há dependência de PRs anteriores para iniciar essa revisão.
 
 ## Etapas de conversão
 

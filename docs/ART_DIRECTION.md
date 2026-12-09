@@ -4,10 +4,10 @@
 
 ## Referências visuais aprovadas
 
-1. **Tibbet’s Brook:** aldeia protegida ao entardecer, com Arlen, proteções rúnicas, caminhos, casas, fogueira, água e HUD discreto.
-2. **Sharik Hora:** arena monumental de Krasia, Jardir no centro, líderes tribais e multidão, arquitetura de arenito e luz dourada.
+1. **Tibbet’s Brook:** [aldeia protegida ao entardecer](../Vila%20Protegida%20ao%20Entardecer.png), com Arlen, proteções rúnicas, caminhos, casas, fogueira, água e HUD discreto.
+2. **Sharik Hora:** [conselho no templo do Sol](../Conselho%20no%20Templo%20do%20Sol.png), com Jardir no centro, líderes tribais e multidão, arquitetura de arenito e luz dourada.
 
-As imagens definem nível de detalhe, composição, atmosfera e intenção de level design. Os arquivos fonte ainda precisam ser adicionados ao repositório em uma pasta de referências.
+As imagens definem nível de detalhe, composição, atmosfera e intenção de level design. São referências conceituais aprovadas, não assets finais do jogo.
 
 ## Linguagem visual
 
@@ -18,6 +18,7 @@ As imagens definem nível de detalhe, composição, atmosfera e intenção de le
 - Cenários com narrativa ambiental por objetos, marcas, arquitetura e caminhos.
 - Interface discreta, legível e adaptada a teclado ou controle.
 - Evitar proporções cartunescas e saturação uniforme.
+- Manter continuidade visual entre as campanhas de Arlen e Jardir, adaptando paleta, arquitetura e composição a cada região.
 
 ## Terras Verdes
 
@@ -32,6 +33,10 @@ Desertos, cânions, templos, fortalezas e arenas em arenito, ocres, dourados e s
 A iluminação deve comunicar estado e risco. O jogador precisa distinguir rotas, obstáculos, abrigo, inimigos, interações e inscrições em todos os períodos.
 
 Mostrar apenas informações úteis ao momento: objetivo, vida, estado de proteção, interações próximas e atalhos pertinentes. Exibir indicações contextuais de teclado ou gamepad conforme o dispositivo. Manter diário e símbolos acessíveis sem cobrir a área jogável.
+
+## Referências de experiência
+
+A observação contextual de *Crimson Desert* serve como referência de interação para examinar detalhes do ambiente. Adaptar a ideia ao jogo com linguagem visual e regras próprias; não reproduzir interface, arte ou conteúdo do título.
 
 ## Produção de arte
 

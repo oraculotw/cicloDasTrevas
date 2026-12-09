@@ -6,7 +6,7 @@ RPG de ação, exploração e sobrevivência em 2D, com visão top-down, inspira
 
 O projeto será integralmente migrado para JavaScript e terá o navegador como plataforma-alvo. A edição Python atual funciona como referência durante a conversão e será mantida até a experiência web passar pela auditoria de paridade. O destino planejado para a hospedagem é a Vercel Hobby, para distribuição pessoal.
 
-Há um protótipo web em branches e PRs de migração. Phaser 3 e Vite são a base técnica observada nesse protótipo; a arquitetura será confirmada antes de expandir a conversão.
+A primeira fatia web — abertura, prólogo e estrada de Miln — foi integrada à `main`. O protótipo usa JavaScript, Phaser 3 e Vite. A conversão da campanha continua por etapas, com a edição Python mantida como referência durante a auditoria de paridade.
 
 ## Documentação de pré-produção
 
@@ -24,7 +24,7 @@ Os documentos diferenciam decisões aprovadas, hipóteses de produção e conte�
 
 ## Edição Python de referência
 
-A edição Python contém a campanha de referência do projeto. Ela permanece útil para comparar regras, cenas, controles e conteúdo durante a migração. A consolidação da versão de referência e a validação do percurso devem ser acompanhadas pelas PRs abertas.
+A edição Python contém a campanha de referência do projeto. Ela permanece útil para comparar regras, cenas, controles e conteúdo durante a migração. A próxima etapa é revisar a paridade entre a fatia web já integrada e essa referência, registrando diferenças intencionais e pendências.
 
 No Linux, com Python 3.14.9 e Pygame Community Edition 2.5.8:
 
@@ -48,10 +48,10 @@ python main.py
 
 ## Próximas etapas
 
-1. Revisar e integrar, pela ordem de dependência, as PRs abertas da migração e da referência Python.
-2. Auditar o protótipo JavaScript contra a edição Python e registrar diferenças intencionais.
-3. Confirmar a arquitetura, os controles e a estratégia de salvamento.
-4. Completar a fatia vertical da Estrada de Miln e expandir as campanhas após validar a base.
+1. Auditar a fatia web integrada contra a edição Python e registrar diferenças intencionais.
+2. Confirmar arquitetura, controles e estratégia de salvamento antes de ampliar o escopo.
+3. Planejar a próxima etapa de exploração e sistemas com critérios verificáveis.
+4. Expandir as campanhas após validar a base web.
 
 ## Nota de adaptação
 
