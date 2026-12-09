@@ -4,8 +4,8 @@ import {
   OBSTACULOS, MURALHAS, ZONA_FORTE, RAIO_PROTECAO,
 } from './regras/aprendiz.js';
 
-const FUNDO = new URL('../../imagens/fundo_abertura.jpeg', import.meta.url).href;
-const ARLEN = new URL('../../imagens/arlen.jpeg', import.meta.url).href;
+const FUNDO = new URL('../imagens/fundo_abertura.jpeg', import.meta.url).href;
+const ARLEN = new URL('../imagens/arlen.jpeg', import.meta.url).href;
 const PASSO = 1000 / 60;
 const AZUL = '#84e8fa';
 const GELO = '#ebf5ff';
