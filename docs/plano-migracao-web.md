@@ -30,6 +30,8 @@ Disponibilizar a experiência por um link, sem instalação de Python pelo jogad
 
 O primeiro recorte web já integrado deve ser tratado como base de trabalho, ainda sujeito à auditoria de paridade. Não há dependência de PRs anteriores para iniciar essa revisão.
 
+O resultado da comparação estática da Estrada de Miln está em [auditoria-paridade-miln.md](auditoria-paridade-miln.md). Seu checklist manual permanece pendente; não considerar a fase auditada até executar e registrar essas verificações.
+
 ## Etapas de conversão
 
 | Etapa | Conteúdo | Condição de conclusão |

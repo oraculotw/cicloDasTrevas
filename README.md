@@ -24,7 +24,7 @@ Os documentos diferenciam decisões aprovadas, hipóteses de produção e conte�
 
 ## Edição Python de referência
 
-A edição Python contém a campanha de referência do projeto. Ela permanece útil para comparar regras, cenas, controles e conteúdo durante a migração. A próxima etapa é revisar a paridade entre a fatia web já integrada e essa referência, registrando diferenças intencionais e pendências.
+A edição Python contém a campanha de referência do projeto. Ela permanece útil para comparar regras, cenas, controles e conteúdo durante a migração. A [auditoria estática da Estrada de Miln](docs/auditoria-paridade-miln.md) registra os comportamentos alinhados, as diferenças intencionais e as verificações manuais ainda pendentes.
 
 No Linux, com Python 3.14.9 e Pygame Community Edition 2.5.8:
 
@@ -48,7 +48,7 @@ python main.py
 
 ## Próximas etapas
 
-1. Auditar a fatia web integrada contra a edição Python e registrar diferenças intencionais.
+1. Executar o checklist manual da auditoria da Estrada de Miln e decidir os pontos pendentes.
 2. Confirmar arquitetura, controles e estratégia de salvamento antes de ampliar o escopo.
 3. Planejar a próxima etapa de exploração e sistemas com critérios verificáveis.
 4. Expandir as campanhas após validar a base web.
