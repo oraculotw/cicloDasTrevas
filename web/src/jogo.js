@@ -6,6 +6,10 @@ import {
 
 const FUNDO = new URL('../imagens/fundo_abertura.jpeg', import.meta.url).href;
 const ARLEN = new URL('../imagens/arlen.jpeg', import.meta.url).href;
+const ESTRADA_MILN = new URL('../imagens/estrada-miln.png', import.meta.url).href;
+const GUARDA_ESTACA = new URL('../imagens/guardas-estaca.png', import.meta.url).href;
+const ARLEN_ESTRADA = new URL('../imagens/arlen-estrada.png', import.meta.url).href;
+const RAGEN_ESTRADA = new URL('../imagens/ragen-estrada.png', import.meta.url).href;
 const PASSO = 1000 / 60;
 const ANOCH_LARGURA = 1900;
 const ANOCH_ALTURA = 1400;
@@ -433,21 +437,14 @@ class Narrativa extends Tela {
 }
 
 function desenharEstrada(g) {
-  g.fillStyle(0x10212b).fillGradientStyle(0x0c1724, 0x121d2a, 0x0b1820, 0x142c36).fillRect(0, 70, 900, 580);
-  for (let i = 0; i < 78; i++) {
-    const x = (i * i * 83) % 756;
-    const y = 84 + (i * 97) % 550;
-    g.fillStyle(0x36565c, 0.3).fillEllipse(x, y, 4 + i % 7, 3);
-  }
-  g.fillStyle(0x252a35).fillRect(0, 275, 900, 130);
-  g.fillStyle(0x43515a, 0.75).fillRect(0, 275, 900, 2).fillRect(0, 404, 900, 2);
-  for (let i = 0; i < 46; i++) {
-    const y = 280 + (i * 39) % 116;
-    g.fillStyle(0x5f5c61, 0.27).fillEllipse((i * 37) % 733, y, 6, 2);
-  }
-  retangulo(g, ZONA_FORTE, 0x142f44, 0x67e4f6);
+  // A arte do cenário fica abaixo; estes contornos mantêm legíveis as áreas
+  // de colisão sem redesenhar o fundo vetorial por cima da ilustração.
+  const { x, y, w, h } = ZONA_FORTE;
+  g.fillStyle(0x07111b, 0.16).fillRect(x, y, w, h);
+  g.lineStyle(1, 0x79dced, 0.24).strokeRect(x, y, w, h);
   for (const parede of MURALHAS) {
-    retangulo(g, parede, 0x222d3c, 0x52798e);
+    g.fillStyle(0x101a27, 0.64).fillRect(parede.x, parede.y, parede.w, parede.h);
+    g.lineStyle(1, 0x61717c, 0.62).strokeRect(parede.x, parede.y, parede.w, parede.h);
     const direita = parede.x + parede.w;
     for (let y = parede.y + 16; y < parede.y + parede.h; y += 18) {
       g.lineStyle(1, 0x465564, 0.65).lineBetween(parede.x, y, direita, y);
@@ -785,15 +782,28 @@ class Estrada extends Tela {
     super('estrada');
   }
 
+  preload() {
+    this.load.image('estrada-miln', ESTRADA_MILN);
+    this.load.image('guarda-estaca', GUARDA_ESTACA);
+    this.load.image('arlen-estrada', ARLEN_ESTRADA);
+    this.load.image('ragen-estrada', RAGEN_ESTRADA);
+  }
+
   create() {
     this.estado = criarAprendiz();
     this.entrada = {};
     this.acumulado = 0;
     this.desfocada = document.hidden;
     this.avisoAte = 0;
+    this.add.image(0, 70, 'estrada-miln').setOrigin(0).setDisplaySize(900, 580);
     desenharEstrada(this.add.graphics());
+    this.guardasEstaca = Array.from({ length: 4 }, () => this.add.image(0, 0, 'guarda-estaca')
+      .setDisplaySize(RAIO_PROTECAO * 2, RAIO_PROTECAO * 1.3)
+      .setAlpha(0).setVisible(false));
     texto(this, 819, 277, 'FORTE MILN', { color: AZUL, fontSize: '12px' }).setOrigin(0.5, 0);
     this.atores = this.add.graphics();
+    this.spriteRagen = this.add.image(0, 0, 'ragen-estrada').setDisplaySize(54, 66);
+    this.spriteArlen = this.add.image(0, 0, 'arlen-estrada').setDisplaySize(50, 64);
     this.nomeRagen = texto(this, 0, 0, 'Ragen', { color: AZUL, fontSize: '14px' }).setOrigin(0.5, 1);
     this.nomeArlen = texto(this, 0, 0, 'Arlen', { fontSize: '14px' }).setOrigin(0.5, 1);
     painel(this, 16, 12, 868, 48);
@@ -885,18 +895,24 @@ class Estrada extends Tela {
     const { arlen, ragen, demonios, estacas, invulneravel, tick, vida, estoque, dialogo, protegido } = this.estado;
     const g = this.atores;
     g.clear();
-    for (const { x, y, tempo } of estacas) {
+    this.guardasEstaca.forEach((guarda) => guarda.setVisible(false));
+    estacas.forEach(({ x, y, tempo }, indice) => {
       const intensidade = Math.min(1, tempo / 60);
-      g.fillStyle(0x38caee, 0.16 * intensidade).fillCircle(x, y, RAIO_PROTECAO);
-      g.lineStyle(2, 0x8cf1ff, 0.8 * intensidade).strokeCircle(x, y, RAIO_PROTECAO);
+      const guarda = this.guardasEstaca[indice];
+      guarda?.setPosition(x, y).setAlpha(0.42 * intensidade).setVisible(true);
+      g.fillStyle(0x38caee, 0.045 * intensidade).fillEllipse(
+        x, y, RAIO_PROTECAO * 2, RAIO_PROTECAO * 1.3,
+      );
+      g.lineStyle(1, 0x8cf1ff, 0.35 * intensidade).strokeEllipse(
+        x, y, RAIO_PROTECAO * 2, RAIO_PROTECAO * 1.3,
+      );
       g.fillStyle(0xd8bc8a).fillRect(x - 3, y - 12, 6, 24);
       g.fillStyle(0x92eeff, intensidade).fillCircle(x, y - 12, 4);
-    }
+    });
     for (const { x, y, w } of demonios) monstro(g, x + w / 2, y);
-    figura(g, ragen.x + ragen.w / 2, ragen.y, 0x32648c, 0xe6b760);
-    if (invulneravel === 0 || Math.floor(tick / 4) % 2 === 0) {
-      figura(g, arlen.x + arlen.w / 2, arlen.y, 0x3b8abc, 0x9eecf9);
-    }
+    this.spriteRagen.setPosition(ragen.x + ragen.w / 2, ragen.y + 32);
+    this.spriteArlen.setPosition(arlen.x + arlen.w / 2, arlen.y + 31)
+      .setVisible(invulneravel === 0 || Math.floor(tick / 4) % 2 === 0);
     this.nomeRagen.setPosition(ragen.x + ragen.w / 2, ragen.y - 3);
     this.nomeArlen.setPosition(arlen.x + arlen.w / 2, arlen.y - 3);
     this.vidaHud.setText(`Vida ${vida}/100${protegido ? '  ·  Protegido' : ''}`)
