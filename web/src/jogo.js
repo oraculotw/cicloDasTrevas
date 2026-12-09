@@ -7,10 +7,16 @@ import {
 const FUNDO = new URL('../imagens/fundo_abertura.jpeg', import.meta.url).href;
 const ARLEN = new URL('../imagens/arlen.jpeg', import.meta.url).href;
 const PASSO = 1000 / 60;
+const ANOCH_LARGURA = 1900;
+const ANOCH_ALTURA = 1400;
 const AZUL = '#84e8fa';
 const GELO = '#ebf5ff';
 const CINZA = '#accee2';
 const OURO = '#f1cb87';
+
+function sobrepoeRetangulos(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
 
 const PROLOGO = [
   ['PRÓLOGO — O RETORNO DA NOITE', 'noite',
@@ -462,6 +468,318 @@ function desenharEstrada(g) {
   }
 }
 
+const PAREDES_ANOCH = [
+  { x: 455, y: 250, w: 42, h: 195 },
+  { x: 570, y: 265, w: 40, h: 180 },
+  // A ravina liga as bordas norte e sul; só a ponte central permite cruzá-la.
+  { x: 1200, y: 0, w: 78, h: 612 },
+  { x: 1200, y: 670, w: 78, h: 730 },
+  // O acesso às ruínas fica voltado para a estrada; os fundos permanecem fechados.
+  { x: 1430, y: 90, w: 335, h: 28 },
+  { x: 1430, y: 90, w: 34, h: 190 },
+  { x: 1765, y: 90, w: 34, h: 210 },
+  { x: 1450, y: 120, w: 90, h: 85 },
+  { x: 1665, y: 120, w: 95, h: 90 },
+  { x: 1510, y: 255, w: 255, h: 48 },
+];
+
+const INSCRICAO_ANOCH = { x: 855, y: 710 };
+const ACAMPAMENTO_ANOCH = { x: 360, y: 1030 };
+const PORTAO_ANOCH = { x: 1655, y: 175 };
+const FRENTE_PORTAO_ANOCH = {
+  x: PORTAO_ANOCH.x - 190,
+  y: PORTAO_ANOCH.y + 35,
+  w: 380,
+  h: 185,
+};
+
+function caminho(g, pontos, largura, cor, alpha = 1) {
+  g.lineStyle(largura, cor, alpha).beginPath().moveTo(pontos[0][0], pontos[0][1]);
+  pontos.slice(1).forEach(([x, y]) => g.lineTo(x, y));
+  g.strokePath();
+}
+
+function desenharAreaAnoch(g) {
+  g.fillStyle(0x55463f).fillGradientStyle(0x6d5546, 0x54433e, 0x29303c, 0x202937)
+    .fillRect(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
+
+  // Faixas de terreno e manchas de cascalho dão escala sem competir com a leitura das rotas.
+  for (let i = 0; i < 360; i++) {
+    const x = 22 + ((i * 173 + i * i * 13) % (ANOCH_LARGURA - 44));
+    const y = 35 + ((i * 257 + i * i * 7) % (ANOCH_ALTURA - 70));
+    const tom = [0x79604c, 0x69564b, 0x88705a, 0x3b3b40][i % 4];
+    g.fillStyle(tom, 0.16 + (i % 4) * 0.035).fillEllipse(x, y, 10 + i % 19, 3 + i % 7);
+  }
+
+  // O curso de água corta o mapa de norte a sul; a ponte é a única travessia.
+  poligono(g, 0x171d2a, [[1180, 0], [1282, 0], [1305, 360], [1320, 455],
+    [1285, 565], [1278, 612], [1200, 612], [1192, 535], [1175, 430]]);
+  poligono(g, 0x34424c, [[1200, 0], [1268, 0], [1288, 360], [1300, 455],
+    [1270, 565], [1265, 612], [1220, 612], [1212, 535], [1195, 430]]);
+  poligono(g, 0x171d2a, [[1200, 670], [1278, 670], [1300, 830],
+    [1268, 1070], [1285, 1400], [1150, 1400], [1188, 1155],
+    [1160, 810], [1195, 745]]);
+  poligono(g, 0x34424c, [[1220, 670], [1260, 670], [1280, 830],
+    [1245, 1070], [1260, 1400], [1180, 1400], [1215, 1155],
+    [1185, 810], [1215, 745]]);
+  caminho(g, [[1168, 630], [1236, 620], [1310, 632]], 15, 0x80634e);
+  caminho(g, [[1168, 630], [1236, 620], [1310, 632]], 7, 0xb59470);
+  for (let x = 1180; x <= 1290; x += 22) {
+    g.lineStyle(2, 0x493a36, 0.9).lineBetween(x, 620, x + 2, 642);
+  }
+
+  // Estrada principal e trilha em laço pelo aqueduto.
+  const principal = [[150, 1260], [280, 1130], [440, 1080], [600, 970],
+    [745, 880], [900, 790], [1050, 730], [1175, 650], [1325, 625],
+    [1430, 500], [1535, 365], [1690, 205]];
+  const desvio = [[435, 1080], [470, 930], [465, 800], [530, 670],
+    [665, 605], [810, 650], [900, 790]];
+  caminho(g, principal, 118, 0x3b3436, 0.42);
+  caminho(g, principal, 86, 0x98775d);
+  caminho(g, principal, 5, 0xc2a17b, 0.25);
+  caminho(g, desvio, 74, 0x3b3436, 0.38);
+  caminho(g, desvio, 49, 0x80664f);
+  caminho(g, desvio, 3, 0xb08a65, 0.3);
+
+  // Aqueduto quebrado: pilares espaçados e arcos caídos formam o marco do desvio.
+  for (const [x, y] of [[385, 525], [515, 485], [650, 500], [780, 535]]) {
+    g.fillStyle(0x342f33).fillEllipse(x + 5, y + 16, 75, 27);
+    g.fillStyle(0x8b7158).fillRoundedRect(x - 17, y - 30, 34, 64, 5);
+    g.fillStyle(0xb08d6a).fillRect(x - 23, y - 33, 46, 9);
+    g.fillStyle(0x59483e).fillRect(x - 12, y - 18, 8, 43).fillRect(x + 5, y - 18, 5, 43);
+  }
+  caminho(g, [[365, 495], [434, 450], [515, 456], [572, 475]], 13, 0x80664f, 0.8);
+  caminho(g, [[625, 465], [690, 450], [748, 482], [800, 510]], 10, 0x80664f, 0.7);
+
+  // Acampamento de estudo, acolhedor à distância, sem círculo de proteção contra Terraítas.
+  g.fillStyle(0x302a2b, 0.7).fillEllipse(ACAMPAMENTO_ANOCH.x, ACAMPAMENTO_ANOCH.y + 28, 190, 66);
+  g.fillStyle(0x51423a).fillRoundedRect(ACAMPAMENTO_ANOCH.x - 82, ACAMPAMENTO_ANOCH.y - 8, 92, 48, 6);
+  poligono(g, 0x78604b, [[ACAMPAMENTO_ANOCH.x - 91, ACAMPAMENTO_ANOCH.y - 6],
+    [ACAMPAMENTO_ANOCH.x - 38, ACAMPAMENTO_ANOCH.y - 49],
+    [ACAMPAMENTO_ANOCH.x + 16, ACAMPAMENTO_ANOCH.y - 6]]);
+  g.fillStyle(0x5d4c3d).fillRect(ACAMPAMENTO_ANOCH.x + 30, ACAMPAMENTO_ANOCH.y - 4, 61, 37);
+  g.fillStyle(0xa58a67).fillRect(ACAMPAMENTO_ANOCH.x + 23, ACAMPAMENTO_ANOCH.y - 10, 74, 8);
+  g.fillStyle(0xd86e3c, 0.22).fillCircle(ACAMPAMENTO_ANOCH.x + 44, ACAMPAMENTO_ANOCH.y + 52, 38);
+  g.fillStyle(0x693d31).fillEllipse(ACAMPAMENTO_ANOCH.x + 44, ACAMPAMENTO_ANOCH.y + 52, 32, 14);
+  poligono(g, 0xf1a054, [[ACAMPAMENTO_ANOCH.x + 44, ACAMPAMENTO_ANOCH.y + 40],
+    [ACAMPAMENTO_ANOCH.x + 54, ACAMPAMENTO_ANOCH.y + 55],
+    [ACAMPAMENTO_ANOCH.x + 43, ACAMPAMENTO_ANOCH.y + 64],
+    [ACAMPAMENTO_ANOCH.x + 37, ACAMPAMENTO_ANOCH.y + 52]]);
+
+  // Monólito: a inscrição é parte da pedra e não recebe marcador de missão.
+  g.fillStyle(0x302c30).fillEllipse(INSCRICAO_ANOCH.x + 8, INSCRICAO_ANOCH.y + 31, 92, 32);
+  poligono(g, 0x79624e, [[INSCRICAO_ANOCH.x - 30, INSCRICAO_ANOCH.y + 35],
+    [INSCRICAO_ANOCH.x - 25, INSCRICAO_ANOCH.y - 42],
+    [INSCRICAO_ANOCH.x - 5, INSCRICAO_ANOCH.y - 63],
+    [INSCRICAO_ANOCH.x + 27, INSCRICAO_ANOCH.y - 57],
+    [INSCRICAO_ANOCH.x + 39, INSCRICAO_ANOCH.y + 35]]);
+  g.lineStyle(3, 0xb49570, 0.8).lineBetween(INSCRICAO_ANOCH.x - 8, INSCRICAO_ANOCH.y - 28,
+    INSCRICAO_ANOCH.x + 3, INSCRICAO_ANOCH.y + 14);
+  g.lineStyle(2, 0xb49570, 0.75).lineBetween(INSCRICAO_ANOCH.x - 8, INSCRICAO_ANOCH.y - 8,
+    INSCRICAO_ANOCH.x + 15, INSCRICAO_ANOCH.y - 18);
+  g.lineStyle(2, 0xb49570, 0.75).lineBetween(INSCRICAO_ANOCH.x - 4, INSCRICAO_ANOCH.y + 1,
+    INSCRICAO_ANOCH.x + 17, INSCRICAO_ANOCH.y + 11);
+
+  // Ruínas no horizonte do percurso; a parede traseira bloqueia o acesso por fora.
+  g.fillStyle(0x322e36, 0.65).fillEllipse(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 62, 360, 82);
+  for (const [x, y, w, h] of [[1490, 170, 36, 100], [1540, 125, 45, 145],
+    [1605, 160, 38, 110], [1690, 105, 44, 165], [1760, 150, 34, 122]]) {
+    g.fillStyle(0x6e5b4e).fillRect(x, y, w, h);
+    g.fillStyle(0x9a7b5d).fillRect(x - 5, y - 5, w + 10, 9);
+    g.fillStyle(0x483d3d).fillRect(x + 6, y + 13, 5, h - 22);
+  }
+  g.lineStyle(10, 0x826b55).strokeCircle(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10, 56);
+  g.fillStyle(0x302d36).fillCircle(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10, 43);
+
+  // Pedras de borda e entulho mantêm a leitura das áreas transitáveis.
+  for (const [x, y, raio] of [[220, 980, 30], [325, 875, 22], [720, 1050, 32],
+    [980, 530, 28], [1080, 465, 22], [1410, 840, 31], [1530, 735, 24],
+    [1060, 1020, 36], [810, 405, 28], [590, 360, 33]]) {
+    g.fillStyle(0x352f34).fillEllipse(x + 5, y + 9, raio * 2, raio * 0.85);
+    g.fillStyle(0x75604f).fillEllipse(x, y, raio * 1.6, raio);
+    g.fillStyle(0x9b7c5c, 0.55).fillEllipse(x - raio * 0.2, y - raio * 0.22, raio, raio * 0.38);
+  }
+}
+
+class Anoch extends Tela {
+  constructor() {
+    super('anoch');
+  }
+
+  create() {
+    this.rotular('Estrada do Crepúsculo rumo a Anoch');
+    this.arlen = { x: 155, y: 1225, w: 24, h: 34 };
+    this.descobriuInscricao = false;
+    this.diarioAberto = false;
+    this.mensagemAte = 0;
+    this.desfocada = document.hidden;
+    this.passo = this.input.keyboard.addKeys('A,D,W,S,LEFT,RIGHT,UP,DOWN');
+
+    const fundo = this.add.graphics().setDepth(0);
+    desenharAreaAnoch(fundo);
+    this.cameras.main.setBounds(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
+    this.alvoCamera = this.add.zone(this.arlen.x + 12, this.arlen.y + 17, 1, 1);
+    this.cameras.main.startFollow(this.alvoCamera, true, 0.08, 0.08);
+    this.atores = this.add.graphics().setDepth(5);
+
+    this.indicadorPortao = this.add.container(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10).setDepth(6);
+    const brilhoPortao = this.add.graphics();
+    brilhoPortao.lineStyle(2, 0x84e8fa, 0.75).strokeCircle(0, 0, 56);
+    brilhoPortao.fillStyle(0x84e8fa, 0.9);
+    poligono(brilhoPortao, 0x84e8fa, [[0, -9], [8, 0], [0, 9], [-8, 0]]);
+    this.indicadorPortao.add(brilhoPortao);
+    this.tweens.add({
+      targets: this.indicadorPortao,
+      alpha: { from: 0.48, to: 1 },
+      scale: { from: 0.92, to: 1.06 },
+      duration: 950,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
+    });
+    this.areaPortao = this.add.zone(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10, 118, 104)
+      .setDepth(7).setInteractive({ useHandCursor: true });
+    this.areaPortao.on('pointerdown', () => this.interagir('portao'));
+    this.areaInscricao = this.add.zone(INSCRICAO_ANOCH.x, INSCRICAO_ANOCH.y, 100, 120)
+      .setDepth(7).setInteractive({ useHandCursor: true });
+    this.areaInscricao.on('pointerdown', () => this.interagir('inscricao'));
+
+    this.hud = painel(this, 16, 12, 868, 48).setScrollFactor(0).setDepth(20);
+    titulo(this, 31, 24, 'Ato II · Rumo às Ruínas de Anoch', { fontSize: '21px' })
+      .setScrollFactor(0).setDepth(21);
+    this.instrucao = texto(this, 18, 608,
+      'WASD / Setas · mover   E / Clique · interagir   J · diário   Esc · menu',
+      { fontSize: '13px', color: CINZA, backgroundColor: '#0a1726', padding: { x: 7, y: 3 } })
+      .setScrollFactor(0).setDepth(21);
+    this.prompt = texto(this, 450, 555, '', {
+      color: AZUL, backgroundColor: '#0a1726', padding: { x: 12, y: 7 },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(21);
+    this.aviso = texto(this, 450, 87, '', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 14, y: 8 },
+      wordWrap: { width: 690 }, align: 'center',
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(22);
+    this.diario = this.add.container(0, 0).setScrollFactor(0).setDepth(30).setVisible(false);
+    this.diario.add(painel(this, 125, 120, 650, 390).setScrollFactor(0));
+    this.diario.add(titulo(this, 160, 151, 'Diário de Arlen'));
+    this.textoDiario = texto(this, 160, 203, '', {
+      fontSize: '18px', lineSpacing: 9, wordWrap: { width: 560 },
+    });
+    this.diario.add(this.textoDiario);
+    this.diario.add(texto(this, 741, 467, 'J / Esc · Fechar', { color: AZUL }).setOrigin(1, 0));
+
+    this.teclado((codigo) => {
+      if (codigo === 'Escape') {
+        if (this.diarioAberto) this.alternarDiario();
+        else this.scene.start('menu');
+      } else if (codigo === 'KeyJ') this.alternarDiario();
+      else if (codigo === 'KeyE' && !this.diarioAberto) this.interagir();
+    });
+    const perderFoco = () => {
+      this.desfocada = true;
+      for (const tecla of Object.values(this.passo)) tecla.reset();
+    };
+    const ganharFoco = () => { this.desfocada = false; };
+    this.game.events.on('blur', perderFoco).on('hidden', perderFoco)
+      .on('focus', ganharFoco).on('visible', ganharFoco);
+    this.events.once('shutdown', () => {
+      this.game.events.off('blur', perderFoco).off('hidden', perderFoco)
+        .off('focus', ganharFoco).off('visible', ganharFoco);
+    });
+    this.indicadorSom();
+    this.statusSom.setScrollFactor(0).setDepth(22);
+    this.renderizar();
+  }
+
+  interagir(alvo = null) {
+    const centroArlen = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
+    const distanciaInscricao = Math.hypot(centroArlen.x - INSCRICAO_ANOCH.x, centroArlen.y - INSCRICAO_ANOCH.y);
+    const naFrenteDoPortao = centroArlen.x >= FRENTE_PORTAO_ANOCH.x &&
+      centroArlen.x <= FRENTE_PORTAO_ANOCH.x + FRENTE_PORTAO_ANOCH.w &&
+      centroArlen.y >= FRENTE_PORTAO_ANOCH.y &&
+      centroArlen.y <= FRENTE_PORTAO_ANOCH.y + FRENTE_PORTAO_ANOCH.h;
+    if (alvo === 'portao') {
+      this.examinarPortao();
+    } else if (alvo === 'inscricao') {
+      if (distanciaInscricao < 76) this.observarInscricao();
+      else this.mostrarAviso('Aproxime-se do monólito para observar a inscrição.');
+    } else if (distanciaInscricao < 76) {
+      this.observarInscricao();
+    } else if (naFrenteDoPortao) {
+      this.examinarPortao();
+    }
+  }
+
+  observarInscricao() {
+    this.descobriuInscricao = true;
+    this.mostrarAviso('Arlen observa os sulcos do monólito e registra o desenho no diário. O sentido ainda lhe escapa.');
+    som(this, 'reliquia');
+  }
+
+  examinarPortao() {
+    const centroArlen = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
+    const naFrenteDoPortao = centroArlen.x >= FRENTE_PORTAO_ANOCH.x &&
+      centroArlen.x <= FRENTE_PORTAO_ANOCH.x + FRENTE_PORTAO_ANOCH.w &&
+      centroArlen.y >= FRENTE_PORTAO_ANOCH.y &&
+      centroArlen.y <= FRENTE_PORTAO_ANOCH.y + FRENTE_PORTAO_ANOCH.h;
+    if (!naFrenteDoPortao) {
+      this.mostrarAviso('Aproxime-se do portão para examiná-lo.');
+      return;
+    }
+    this.mostrarAviso('As Ruínas de Anoch se erguem adiante. O portão permanece fechado.');
+    som(this, 'dialogo');
+  }
+
+  mostrarAviso(mensagem) {
+    this.aviso.setText(mensagem).setVisible(true);
+    this.mensagemAte = this.time.now + 4500;
+  }
+
+  alternarDiario() {
+    this.diarioAberto = !this.diarioAberto;
+    this.diario.setVisible(this.diarioAberto);
+    this.textoDiario.setText(this.descobriuInscricao
+      ? 'Monólito à beira da trilha: linhas talhadas formam um símbolo incompleto. Arlen registrou seu contorno, mas ainda não compreende o significado.'
+      : 'As páginas permanecem vazias. Observe os marcos da estrada para registrar descobertas.');
+  }
+
+  colide(corpo) {
+    if (corpo.x < 12 || corpo.y < 84 || corpo.x + corpo.w > ANOCH_LARGURA - 12 ||
+        corpo.y + corpo.h > ANOCH_ALTURA - 12) return true;
+    return PAREDES_ANOCH.some((parede) => sobrepoeRetangulos(corpo, parede));
+  }
+
+  update(_, delta) {
+    if (this.desfocada || this.diarioAberto) return;
+    const teclas = this.passo;
+    let dx = Number(teclas.D.isDown || teclas.RIGHT.isDown) - Number(teclas.A.isDown || teclas.LEFT.isDown);
+    let dy = Number(teclas.S.isDown || teclas.DOWN.isDown) - Number(teclas.W.isDown || teclas.UP.isDown);
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    const distancia = 190 * Math.min(delta, 50) / 1000;
+    const horizontal = { ...this.arlen, x: this.arlen.x + dx * distancia };
+    if (!this.colide(horizontal)) this.arlen = horizontal;
+    const vertical = { ...this.arlen, y: this.arlen.y + dy * distancia };
+    if (!this.colide(vertical)) this.arlen = vertical;
+    this.alvoCamera.setPosition(this.arlen.x + this.arlen.w / 2, this.arlen.y + this.arlen.h / 2);
+    if (this.aviso.visible && this.time.now > this.mensagemAte) this.aviso.setVisible(false);
+    this.renderizar();
+  }
+
+  renderizar() {
+    const g = this.atores;
+    g.clear();
+    figura(g, this.arlen.x + this.arlen.w / 2, this.arlen.y, 0x3b5265, 0xc29b5e);
+    const centroArlen = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
+    const pertoInscricao = Math.hypot(centroArlen.x - INSCRICAO_ANOCH.x, centroArlen.y - INSCRICAO_ANOCH.y) < 90;
+    const pertoPortao = centroArlen.x >= FRENTE_PORTAO_ANOCH.x &&
+      centroArlen.x <= FRENTE_PORTAO_ANOCH.x + FRENTE_PORTAO_ANOCH.w &&
+      centroArlen.y >= FRENTE_PORTAO_ANOCH.y &&
+      centroArlen.y <= FRENTE_PORTAO_ANOCH.y + FRENTE_PORTAO_ANOCH.h;
+    this.prompt.setText(pertoInscricao ? 'E / Clique · Observar a inscrição'
+      : pertoPortao ? 'E / Clique · Verificar o portão' : '')
+      .setVisible((pertoInscricao || pertoPortao) && !this.diarioAberto);
+  }
+}
+
 class Estrada extends Tela {
   constructor() {
     super('estrada');
@@ -610,18 +928,19 @@ class Conclusao extends Tela {
   }
 
   create() {
-    this.rotular('Fim da prévia');
+    this.rotular('Fim da prévia · início da exploração de Anoch');
     painel(this, 147, 186, 606, 264);
     titulo(this, 450, 225, 'Você chegou ao fim da prévia', { fontSize: '32px' }).setOrigin(0.5, 0);
     texto(this, 450, 290, 'Arlen parte em busca das Ruínas de Anoch e do legado de Kaji.', {
       color: CINZA, align: 'center', wordWrap: { width: 540 },
     }).setOrigin(0.5, 0);
-    texto(this, 450, 374, 'Enter · Voltar à abertura', { color: AZUL })
+    texto(this, 450, 374, 'Enter · Explorar a estrada para Anoch', { color: AZUL })
       .setOrigin(0.5, 0).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.scene.start('menu'));
+      .on('pointerdown', () => this.scene.start('anoch'));
     this.indicadorSom();
     this.teclado((codigo) => {
-      if (avancar(codigo) || codigo === 'Escape') this.scene.start('menu');
+      if (avancar(codigo)) this.scene.start('anoch');
+      else if (codigo === 'Escape') this.scene.start('menu');
     });
   }
 }
@@ -634,6 +953,6 @@ export function iniciarJogo(parent) {
     height: ALTURA,
     backgroundColor: '#09111c',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [Menu, Narrativa, Estrada, Conclusao],
+    scene: [Menu, Narrativa, Estrada, Conclusao, Anoch],
   });
 }
