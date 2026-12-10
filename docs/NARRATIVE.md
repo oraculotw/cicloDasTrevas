@@ -16,20 +16,22 @@ Marcos planejados:
 2. Tragédia familiar e decisão de deixar o lugar.
 3. Estrada para Miln e encontro com Ragen.
 4. Aprendizagem com Cob e formação como mensageiro.
-5. Viagens, relações e descoberta de símbolos.
-6. Chegada a Krasia e amizade com Jardir.
-7. Descoberta da lança e ruptura entre os protagonistas.
+5. Anos de mensageiro, viagens e relação com Abban.
+6. Primeira defesa de Krasia: Arlen luta ao lado de Jardir contra a investida de One Arm; o demônio escapa.
+7. Expedição pelo deserto a partir de um mapa de Abban; coleta de artefatos e fragmentos rúnicos.
+8. Retorno ao Bazar, conclusão do acordo com Abban e acesso ao mapa de Anoch Sun.
+9. Expedição a Anoch, descoberta da Lança de Kaji, morte de One Arm e ruptura com Jardir após o retorno a Krasia.
 
 A traição ligada à lança é o ponto de passagem planejado entre campanhas. A cena depende de conferência das motivações e circunstâncias exatas nos livros.
 
 ### Aparência e progressão de Arlen
 
-- **Idade aproximada:** Arlen nasce em 308 A.R., deixa Tibbet’s Brook em 319 A.R. e a cronologia da wiki situa a jornada de Anoch Sun em 332 A.R.; isso o coloca por volta dos 24 anos na primeira visita. A idade exata depende do mês de nascimento, que a cronologia não informa.
-- **Na primeira chegada a Anoch:** Arlen é um mensageiro adulto e guardador de runas experiente, ainda com cabelo e sem guardas de combate tatuadas no corpo. Ele conhece e usa guardas defensivas comuns.
+- **Idade aproximada:** Arlen nasce em 308 A.R. e deixa Tibbet’s Brook em 319 A.R. A cronologia da wiki marca os capítulos de Anoch em 328 A.R. (cerca de 20 anos), enquanto outras referências apontam para 332 A.R. (cerca de 24). Até conferirmos a edição dos livros, o jogo o apresenta como adulto jovem e não fixa a idade em diálogo.
+- **Em Krasia e na primeira ida a Anoch:** Arlen é um mensageiro adulto, ainda com cabelo e sem guardas de combate tatuadas no corpo. Ele conhece e usa guardas defensivas comuns.
 - **Depois do arco de Anoch:** após descobrir as guardas antigas e sobreviver à provação que se segue, Arlen assume a identidade visual de **O Protegido**, com guardas permanentes pelo corpo. A cabeça raspada será usada como parte dessa transformação visual no jogo.
 - O trecho jogável atual termina diante do portão fechado. A tumba e a transformação de Arlen ficam para uma etapa posterior; não antecipar as tatuagens ou a aparência de O Protegido na estrada.
 
-Essa sequência adapta a cronologia da obra ao jogo: Arlen descobre a lança em Anoch antes de começar a tatuar as guardas no corpo; a aparência de cabeça raspada é descrita mais adiante na série. A distância exata entre conhecer Jardir e chegar a Anoch permanece em aberto.
+Essa sequência adapta a cronologia da obra ao jogo: Arlen descobre a lança em Anoch antes de começar a tatuar as guardas no corpo; a aparência de cabeça raspada é descrita mais adiante na série. A primeira batalha contra One Arm em Krasia é de contenção; ele só é morto nos arredores de Anoch, depois que Arlen encontra a Lança de Kaji.
 
 Referências para a estimativa: [resumo de *The Warded Man*](https://www.supersummary.com/the-warded-man/summary/) e [cronologia da série](https://thedemoncycle.fandom.com/wiki/The_Demon_Cycle_Timeline). As idades e datas devem ser conferidas na obra antes de fechar a cronologia definitiva.
 

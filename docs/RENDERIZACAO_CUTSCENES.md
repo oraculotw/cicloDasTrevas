@@ -11,7 +11,7 @@ As cenas do prólogo e da passagem para Anoch usam ilustrações panorâmicas em
 
 As cenas preservam a sequência já definida: a noite e os Terraítas, a infância em Tibbet’s Brook, a tragédia familiar, e depois Arlen como mensageiro rumo a Anoch. A aparência de O Protegido não é antecipada.
 
-As quatro imagens já incluem glifos de proteção compostos a partir dos sprites oficiais catalogados em [WARDS_ASSETS.md](WARDS_ASSETS.md): marcas escuras na parede da aldeia e marcas ciano nas cercas, pedras e ruínas. Os glifos fazem parte das imagens de fundo, sem uma camada duplicada em tempo de execução; não alteram regras nem tatuam Arlen.
+As imagens incluem glifos de proteção compostos a partir dos sprites catalogados em [WARDS_ASSETS.md](WARDS_ASSETS.md). Na tragédia e no Rancho do Tibbet, as wards ficam centralizadas em discos circulares presos a postes altos integrados à cerca. Na aldeia noturna, os glifos ficam pintados dentro dos limites das fachadas, sem invadir telhados, janelas, cercas ou o céu. Os glifos fazem parte das imagens de fundo, sem uma camada duplicada em tempo de execução; não alteram regras nem tatuam Arlen.
 
 ## Continuidade consultada
 
@@ -25,4 +25,4 @@ A cronologia da Demon Cycle Wiki indica nascimento de Arlen em 308 A.R., saída 
 - [ ] Pular a sequência com Esc e confirmar que o início da estrada continua funcionando.
 - [ ] Completar a estrada e conferir a mesma apresentação na transição rumo a Anoch.
 - [ ] Clicar nos comandos de avançar e pular e confirmar as mesmas ações do teclado.
-- [ ] Conferir que os glifos defensivos estão visíveis nas quatro imagens, sem duplicação, e mantêm boa leitura na moldura.
+- [ ] Conferir que as wards estão centralizadas nos discos dos postes e dentro das fachadas, sem duplicação, e mantêm boa leitura na moldura.

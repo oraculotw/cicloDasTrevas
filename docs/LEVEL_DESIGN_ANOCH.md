@@ -4,7 +4,7 @@
 
 ## Objetivo do trecho
 
-Dar continuidade à transição da prévia. Arlen, por volta dos 24 anos e ainda mensageiro, percorre uma estrada ao crepúsculo em direção às Ruínas de Anoch. O jogador pode explorar um desvio, encontrar um marco rúnico e registrar a observação no diário antes de alcançar o portão das ruínas. Nesta etapa ele tem cabelo e não possui guardas de combate tatuadas no corpo.
+Dar continuidade ao arco depois da defesa do portão de Krasia, da missão no deserto e da negociação com Abban pelo mapa. Arlen, adulto jovem e ainda mensageiro, percorre uma estrada ao crepúsculo em direção às Ruínas de Anoch. O jogador pode explorar um desvio, encontrar um marco rúnico e registrar a observação no diário antes de alcançar o portão das ruínas. Nesta etapa ele tem cabelo e não possui guardas de combate tatuadas no corpo. A cronologia de fãs diverge entre 328 e 332 A.R.; o jogo não fixa a idade exata até conferirmos as edições dos livros.
 
 ## Composição do mapa
 
@@ -55,7 +55,9 @@ A imagem abaixo orienta composição, iluminação de crepúsculo, sensação de
 
 ## Checklist de teste manual
 
-- [x] Na tela de conclusão da prévia, pressionar Enter e entrar na estrada para Anoch.
+- [ ] Na tela de conclusão da prévia, pressionar Enter e entrar em Krasia.
+- [ ] Concluir a defesa do portão, a coleta dos fragmentos e a troca com Abban para liberar o mapa.
+- [ ] Entrar na estrada para Anoch depois da troca do mapa.
 - [x] Percorrer a área com a câmera acompanhando Arlen.
 - [x] Testar bordas e colisões; foi encontrado um bypass pelo terreno marrom que levava aos fundos das ruínas.
 - [x] Retestar a correção: o bypass pelo terreno marrom parou e a aproximação foi feita pela rota prevista.

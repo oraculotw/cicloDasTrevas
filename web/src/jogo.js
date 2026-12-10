@@ -7,10 +7,10 @@ import {
 const FUNDO = new URL('../imagens/fundo_abertura_runas.png', import.meta.url).href;
 const ARLEN = new URL('../imagens/arlen.jpeg', import.meta.url).href;
 const FUNDO_ANOCH = new URL('../imagens/anoch-ruinas.png', import.meta.url).href;
-const ARLEN_ANOCH = new URL('../imagens/arlen-anoch.png', import.meta.url).href;
+const MANETA_SPRITE = new URL('../imagens/maneta1.png', import.meta.url).href;
 const ESTRADA_MILN = new URL('../imagens/estrada-miln.png', import.meta.url).href;
 const GUARDA_ESTACA = new URL('../imagens/guardas-estaca.png', import.meta.url).href;
-const ARLEN_ESTRADA = new URL('../imagens/arlen-estrada.png', import.meta.url).href;
+const ARLEN_ESTRADA_SPRITESHEET = new URL('../imagens/arlen-estrada-spritesheet.png', import.meta.url).href;
 const RAGEN_ESTRADA = new URL('../imagens/ragen-estrada.png', import.meta.url).href;
 const CUTSCENE_NOITE = new URL('../imagens/cutscene-noite.png', import.meta.url).href;
 const CUTSCENE_TIBBET = new URL('../imagens/cutscene-tibbet.png', import.meta.url).href;
@@ -51,9 +51,9 @@ const PROLOGO = [
 
 const TRANSICAO = [
   ['ATO II — O MENSAGEIRO', 'arlen',
-    'Por volta dos 24 anos, depois de deixar Tibbet’s Brook ainda menino e passar anos aprendendo e viajando com Ragen, Arlen tornou-se um mensageiro experiente. Conhece as guardas defensivas, mas ainda não carrega runas de combate tatuadas no corpo.'],
-  ['ATO II — RUMO ÀS RUÍNAS DE ANOCH', 'arlen',
-    'Um mapa antigo conduz Arlen ao deserto e às ruínas de Anoch. Ele espera encontrar respostas sobre as guardas e o legado de Kaji antes que a noite alcance a estrada.'],
+    'Adulto jovem, depois de deixar Tibbet’s Brook ainda menino e passar anos aprendendo e viajando com Ragen, Arlen tornou-se um mensageiro experiente. Conhece as guardas defensivas, mas ainda não carrega runas de combate tatuadas no corpo.'],
+  ['ATO II — O CAMINHO ATÉ KRASIA', 'arlen',
+    'Antes de alcançar Anoch, Arlen precisa cruzar o deserto e chegar a Krasia. Lá, Abban pode ajudá-lo a encontrar mapas antigos — e Jardir verá o mensageiro lutar quando One Arm atacar os portões.'],
 ];
 
 const QUADROS_NARRATIVOS = {
@@ -521,6 +521,290 @@ function desenharAtmosferaAnoch(g) {
   g.fillStyle(0x111b29, 0.07).fillRect(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
 }
 
+function registrarAnimacoesArlen(cena) {
+  const direcoes = [
+    ['baixo', 0], ['esquerda', 4], ['direita', 8], ['cima', 12],
+  ];
+  for (const [direcao, inicio] of direcoes) {
+    const chave = `arlen-caminha-${direcao}`;
+    if (!cena.anims.exists(chave)) {
+      cena.anims.create({
+        key: chave,
+        frames: cena.anims.generateFrameNumbers('arlen-andar', {
+          start: inicio, end: inicio + 3,
+        }),
+        frameRate: 10,
+        repeat: -1,
+      });
+    }
+  }
+}
+
+function desenharPortaoKrasia(g) {
+  g.fillStyle(0x352c27).fillRect(0, 0, 900, 650);
+  g.fillStyle(0x64513d, 0.32).fillEllipse(450, 375, 990, 470);
+  g.fillStyle(0x6f6250).fillRect(0, 76, 900, 48);
+  g.fillStyle(0x8d7658).fillRect(0, 76, 900, 7).fillRect(0, 117, 900, 7);
+  for (let x = 12; x < 900; x += 38) {
+    g.lineStyle(1, 0x302d31, 0.65).lineBetween(x, 78, x, 122);
+  }
+  g.fillStyle(0x201b1c).fillRect(384, 73, 132, 68);
+  g.fillStyle(0x967b54).fillRect(374, 68, 152, 11).fillRect(374, 136, 152, 12);
+  for (let x = 390; x <= 510; x += 30) {
+    g.fillStyle(0x776246).fillRect(x, 82, 18, 52);
+    g.lineStyle(2, 0xb79a68, 0.6).strokeRect(x, 82, 18, 52);
+  }
+  // Pátio e pistas de combate no labirinto.
+  g.fillStyle(0x574638, 0.72).fillRect(90, 170, 720, 380);
+  g.lineStyle(4, 0x8d7757, 0.7).strokeRect(90, 170, 720, 380);
+  g.fillStyle(0x6c5a43, 0.72).fillRect(145, 255, 205, 34).fillRect(550, 255, 205, 34);
+  g.fillStyle(0x6c5a43, 0.72).fillRect(145, 445, 205, 34).fillRect(550, 445, 205, 34);
+  g.fillStyle(0x191719, 0.65).fillEllipse(448, 325, 105, 48);
+  g.fillStyle(0x857052, 0.38).fillEllipse(448, 325, 78, 34);
+}
+
+function desenharDesertoKrasia(g) {
+  g.fillStyle(0x493b32).fillRect(0, 0, 900, 650);
+  g.fillGradientStyle(0x64503c, 0x64503c, 0x2f2c31, 0x2f2c31).fillRect(0, 0, 900, 650);
+  [[120, 190, 190, 56], [390, 285, 250, 72], [740, 155, 230, 60],
+    [755, 460, 310, 74], [270, 520, 260, 62]].forEach(([x, y, w, h], i) => {
+    g.fillStyle(i % 2 ? 0x806447 : 0x99754d, 0.48).fillEllipse(x, y, w, h);
+  });
+  g.fillStyle(0x19191e, 0.48).fillEllipse(450, 346, 560, 180);
+  g.fillStyle(0x816442, 0.55).fillRect(80, 337, 740, 18);
+  for (let i = 0; i < 24; i++) {
+    const x = (i * 173 + 47) % 880;
+    const y = 120 + ((i * 97) % 470);
+    g.fillStyle(i % 2 ? 0xb48a59 : 0x302a2b, 0.42).fillCircle(x, y, 2 + (i % 3));
+  }
+}
+
+class Krasia extends Tela {
+  constructor() {
+    super('krasia');
+  }
+
+  preload() {
+    if (!this.textures.exists('maneta-boss')) this.load.image('maneta-boss', MANETA_SPRITE);
+    if (!this.textures.exists('arlen-andar')) {
+      this.load.spritesheet('arlen-andar', ARLEN_ESTRADA_SPRITESHEET, {
+        frameWidth: 320, frameHeight: 320,
+      });
+    }
+  }
+
+  create() {
+    this.rotular('Krasia · Defesa do portão contra One Arm');
+    registrarAnimacoesArlen(this);
+    this.arlen = { x: 432, y: 488, w: 30, h: 40 };
+    this.direcaoArlen = 'cima';
+    this.arlenAndando = false;
+    this.vida = 100;
+    this.invulneravelAte = 0;
+    this.cooldownChefe = 0;
+    this.boss = { x: 450, y: 190, vida: 3, atordoadoAte: 0, visivel: true };
+    this.espacos = [];
+    this.fragmentos = [];
+    this.coletados = 0;
+    this.fase = 'chefe';
+    this.teclasMovimento = this.input.keyboard.addKeys('A,D,W,S,LEFT,RIGHT,UP,DOWN');
+
+    this.fundoKrasia = this.add.graphics().setDepth(0);
+    desenharPortaoKrasia(this.fundoKrasia);
+    this.figuras = this.add.graphics().setDepth(3);
+    figura(this.figuras, 448, 151, 0x8d5833, 0xe2c078);
+    texto(this, 448, 178, 'Jardir', { color: OURO, fontSize: '13px' }).setOrigin(0.5, 0).setDepth(4);
+    [[383, 185], [513, 185], [342, 337], [558, 337]].forEach(([x, y], i) => {
+      figura(this.figuras, x, y, i % 2 ? 0x9a583c : 0x7d4934, 0xd4b679);
+      this.figuras.lineStyle(3, 0xc6a777).lineBetween(x + 12, y + 11, x + 20, y - 22);
+    });
+    figura(this.figuras, 150, 518, 0x5a5145, 0xd4b679);
+    texto(this, 150, 545, 'Abban', { color: OURO, fontSize: '13px' }).setOrigin(0.5, 0).setDepth(4);
+    this.atores = this.add.graphics().setDepth(5);
+    this.spriteOneArm = this.add.image(this.boss.x, this.boss.y + 18, 'maneta-boss')
+      .setDisplaySize(245, 210).setDepth(5.3);
+    this.tweens.add({
+      targets: this.spriteOneArm,
+      scaleX: { from: 1, to: 1.045 },
+      scaleY: { from: 1, to: 0.985 },
+      angle: { from: -1.5, to: 1.5 },
+      duration: 260,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.inOut',
+    });
+    this.spriteArlen = this.add.sprite(0, 0, 'arlen-andar')
+      .setDisplaySize(90, 68).setFrame(19).setDepth(5.5);
+
+    painel(this, 16, 12, 868, 48).setDepth(20);
+    titulo(this, 31, 24, 'Ato II · Krasia: a queda do portão', { fontSize: '21px' }).setDepth(21);
+    this.status = texto(this, 615, 27, '', { color: OURO, fontSize: '15px' }).setDepth(21);
+    this.prompt = texto(this, 450, 566, '', {
+      color: AZUL, backgroundColor: '#0a1726', padding: { x: 10, y: 6 },
+    }).setOrigin(0.5, 0).setDepth(21);
+    this.aviso = texto(this, 450, 75, '', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5, 0).setDepth(22);
+    this.vidaHud = texto(this, 20, 612, '', { color: GELO, fontSize: '14px' }).setDepth(21);
+    texto(this, 880, 612, 'WASD/Setas · mover   Espaço · estaca   E · interagir   R · reiniciar', {
+      color: CINZA, fontSize: '12px',
+    }).setOrigin(1, 0).setDepth(21);
+    this.teclado((codigo) => {
+      if (codigo === 'Escape') this.scene.start('menu');
+      if (codigo === 'Space' && this.fase === 'chefe' && this.espacos.length < 3) this.plantarEstaca();
+      if (codigo === 'KeyE') this.interagirAbban();
+      if (codigo === 'KeyR' && this.vida <= 0) this.scene.restart();
+    });
+    this.indicadorSom();
+    this.statusSom.setDepth(21);
+    this.renderizar();
+  }
+
+  plantarEstaca() {
+    this.espacos.push({ x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2, ativada: false });
+    som(this, 'runa');
+  }
+
+  interagirAbban() {
+    if (Math.hypot(this.arlen.x - 150, this.arlen.y - 518) > 95) return;
+    if (this.fase === 'chefe') {
+      this.mostrarAviso('Abban: Ajude Jardir a conter o Terraíta. Depois falaremos sobre a rota perdida no deserto.');
+    } else if (this.fase === 'saque') {
+      this.mostrarAviso('Abban: Procure fragmentos rúnicos nas ruínas e volte ao Bazar.');
+    } else if (this.fase === 'retorno') {
+      this.mostrarAviso('Abban aceita os fragmentos e entrega a rota para Anoch Sun.');
+      this.scene.start('anoch');
+    }
+  }
+
+  mostrarAviso(mensagem) {
+    this.aviso.setText(mensagem).setVisible(true);
+    this.time.delayedCall(3300, () => this.aviso?.setVisible(false));
+  }
+
+  update(_, delta) {
+    if (this.vida <= 0) return;
+    const dt = Math.min(delta, 50) / 1000;
+    const teclas = this.teclasMovimento;
+    let dx = Number(teclas.D.isDown || teclas.RIGHT.isDown) - Number(teclas.A.isDown || teclas.LEFT.isDown);
+    let dy = Number(teclas.S.isDown || teclas.DOWN.isDown) - Number(teclas.W.isDown || teclas.UP.isDown);
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    this.arlen.x = Phaser.Math.Clamp(this.arlen.x + dx * 185 * dt, 30, 840 - this.arlen.w);
+    this.arlen.y = Phaser.Math.Clamp(this.arlen.y + dy * 185 * dt, 140, 585 - this.arlen.h);
+    this.arlenAndando = Boolean(dx || dy);
+    if (this.arlenAndando) {
+      this.direcaoArlen = Math.abs(dx) > Math.abs(dy)
+        ? (dx < 0 ? 'esquerda' : 'direita') : (dy < 0 ? 'cima' : 'baixo');
+    }
+
+    if (this.fase === 'chefe' && this.boss.visivel) {
+      const now = this.time.now;
+      if (now >= this.boss.atordoadoAte) {
+        const alvoX = this.arlen.x + this.arlen.w / 2;
+        const alvoY = this.arlen.y + this.arlen.h / 2;
+        const distancia = Math.hypot(alvoX - this.boss.x, alvoY - this.boss.y);
+        if (now >= (this.boss.proximaInvestida ?? 0) && distancia > 86) {
+          this.boss.investidaAte = now + 300;
+          this.boss.proximaInvestida = now + 1750;
+          this.cameras.main.shake(150, 0.004);
+        }
+        if (distancia > 48) {
+          const velocidade = now < (this.boss.investidaAte ?? 0) ? 220 : 48;
+          this.boss.x += ((alvoX - this.boss.x) / distancia) * velocidade * dt;
+          this.boss.y += ((alvoY - this.boss.y) / distancia) * velocidade * dt;
+        }
+        for (const estaca of this.espacos) {
+          if (!estaca.ativada && Math.hypot(estaca.x - this.boss.x, estaca.y - this.boss.y) < 53) {
+            estaca.ativada = true;
+            this.boss.vida -= 1;
+            this.boss.atordoadoAte = now + 1050;
+            this.spriteOneArm.setTint(0x98efff);
+            this.time.delayedCall(320, () => this.spriteOneArm?.clearTint());
+            this.cameras.main.shake(260, 0.012);
+            som(this, 'nucleo');
+            if (this.boss.vida <= 0) this.encerrarConfronto();
+            break;
+          }
+        }
+        if (distancia < 56 && now >= this.cooldownChefe && now >= this.invulneravelAte) {
+          this.vida = Math.max(0, this.vida - 18);
+          this.invulneravelAte = now + 850;
+          this.cooldownChefe = now + 1100;
+          this.cameras.main.shake(220, 0.014);
+          som(this, 'dano');
+        }
+      }
+    } else if (this.fase === 'saque') {
+      this.fragmentos = this.fragmentos.filter((fragmento) => {
+        if (Math.hypot(this.arlen.x + 15 - fragmento.x, this.arlen.y + 20 - fragmento.y) < 30) {
+          this.coletados += 1;
+          som(this, 'reliquia');
+          return false;
+        }
+        return true;
+      });
+      if (this.coletados >= 3) {
+        this.fase = 'retorno';
+        this.fundoKrasia.clear();
+        desenharPortaoKrasia(this.fundoKrasia);
+        this.figuras.setVisible(true);
+        this.arlen = { x: 220, y: 490, w: 30, h: 40 };
+        this.rotular('Krasia · retorno ao Bazar para trocar os fragmentos pelo mapa');
+        this.mostrarAviso('Fragmentos recolhidos. Volte a Abban para concluir o acordo.');
+      }
+    }
+    this.renderizar();
+  }
+
+  encerrarConfronto() {
+    this.fase = 'saque';
+    this.boss.visivel = false;
+    this.fundoKrasia.clear();
+    desenharDesertoKrasia(this.fundoKrasia);
+    this.figuras.setVisible(false);
+    this.arlen = { x: 435, y: 470, w: 30, h: 40 };
+    this.rotular('Deserto de Krasia · recolher fragmentos nas ruínas');
+    this.fragmentos = [{ x: 235, y: 345 }, { x: 660, y: 368 }, { x: 450, y: 520 }];
+    this.mostrarAviso('Jardir mantém a linha. One Arm recua; ao amanhecer, Arlen parte para as ruínas do deserto.');
+  }
+
+  renderizar() {
+    const g = this.atores;
+    g.clear();
+    for (const estaca of this.espacos) {
+      g.lineStyle(2, estaca.ativada ? 0xffcb73 : 0x78eaff, estaca.ativada ? 0.85 : 0.55)
+        .strokeCircle(estaca.x, estaca.y, 46);
+      g.fillStyle(0xdbc48e).fillRect(estaca.x - 3, estaca.y - 9, 6, 18);
+      g.fillStyle(estaca.ativada ? 0xffdf93 : 0x94efff).fillCircle(estaca.x, estaca.y - 8, 4);
+    }
+    if (this.boss.visivel) {
+      this.spriteOneArm.setPosition(this.boss.x, this.boss.y + 18)
+        .setVisible(this.time.now >= this.boss.atordoadoAte || Math.floor(this.time.now / 90) % 2 === 0);
+      g.fillStyle(0x24191a, 0.9).fillRect(this.boss.x - 32, this.boss.y - 54, 64, 6);
+      g.fillStyle(0xcf6854).fillRect(this.boss.x - 31, this.boss.y - 53, 62 * (this.boss.vida / 3), 4);
+    } else this.spriteOneArm.setVisible(false);
+    this.fragmentos.forEach(({ x, y }) => {
+      g.fillStyle(0x75dcf1, 0.22).fillCircle(x, y, 17);
+      poligono(g, 0x8cecff, [[x, y - 10], [x + 8, y], [x, y + 10], [x - 8, y]]);
+    });
+    if (this.arlenAndando) this.spriteArlen.play(`arlen-caminha-${this.direcaoArlen}`, true);
+    else {
+      this.spriteArlen.anims.stop();
+      this.spriteArlen.setFrame({ baixo: 16, esquerda: 17, direita: 18, cima: 19 }[this.direcaoArlen]);
+    }
+    this.spriteArlen.setPosition(this.arlen.x + 15, this.arlen.y + 31)
+      .setVisible(this.time.now >= this.invulneravelAte || Math.floor(this.time.now / 90) % 2 === 0);
+    this.status.setText(this.fase === 'chefe' ? `One Arm · ${this.boss.vida}/3 guardas` : `Fragmentos · ${this.coletados}/3`);
+    this.vidaHud.setText(`Vida ${this.vida}/100`);
+    const pertoAbban = Math.hypot(this.arlen.x - 150, this.arlen.y - 518) < 95;
+    this.prompt.setText(this.vida <= 0 ? 'R · Tentar novamente   Esc · Menu'
+      : this.fase === 'chefe' ? pertoAbban ? 'E · Falar com Abban' : 'Plante estacas e atraia One Arm para as guardas'
+      : this.fase === 'saque' ? `Recolha os fragmentos rúnicos · ${this.coletados}/3`
+        : pertoAbban ? 'E · Entregar fragmentos a Abban e receber o mapa de Anoch'
+          : 'Volte ao Bazar e fale com Abban');
+  }
+}
+
 class Anoch extends Tela {
   constructor() {
     super('anoch');
@@ -528,7 +812,11 @@ class Anoch extends Tela {
 
   preload() {
     this.load.image('anoch-ruinas', FUNDO_ANOCH);
-    this.load.image('arlen-anoch', ARLEN_ANOCH);
+    if (!this.textures.exists('arlen-andar')) {
+      this.load.spritesheet('arlen-andar', ARLEN_ESTRADA_SPRITESHEET, {
+        frameWidth: 320, frameHeight: 320,
+      });
+    }
   }
 
   create() {
@@ -538,7 +826,10 @@ class Anoch extends Tela {
     this.diarioAberto = false;
     this.mensagemAte = 0;
     this.desfocada = document.hidden;
+    this.direcaoArlen = 'baixo';
+    this.arlenAndando = false;
     this.passo = this.input.keyboard.addKeys('A,D,W,S,LEFT,RIGHT,UP,DOWN');
+    registrarAnimacoesArlen(this);
 
     this.add.image(0, 0, 'anoch-ruinas').setOrigin(0)
       .setDisplaySize(ANOCH_LARGURA, ANOCH_ALTURA).setDepth(0);
@@ -548,8 +839,8 @@ class Anoch extends Tela {
     this.alvoCamera = this.add.zone(this.arlen.x + 12, this.arlen.y + 17, 1, 1);
     this.cameras.main.startFollow(this.alvoCamera, true, 0.08, 0.08);
     this.atores = this.add.graphics().setDepth(5);
-    this.spriteArlen = this.add.image(0, 0, 'arlen-anoch')
-      .setDisplaySize(48, 62).setDepth(5.5);
+    this.spriteArlen = this.add.sprite(0, 0, 'arlen-andar')
+      .setDisplaySize(90, 68).setFrame(16).setDepth(5.5);
 
     this.indicadorPortao = this.add.container(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10).setDepth(6);
     const brilhoPortao = this.add.graphics();
@@ -682,8 +973,14 @@ class Anoch extends Tela {
   }
 
   update(_, delta) {
-    if (this.desfocada || this.diarioAberto) return;
+    if (this.desfocada || this.diarioAberto) {
+      this.arlenAndando = false;
+      this.renderizar();
+      return;
+    }
     const teclas = this.passo;
+    const xAntes = this.arlen.x;
+    const yAntes = this.arlen.y;
     let dx = Number(teclas.D.isDown || teclas.RIGHT.isDown) - Number(teclas.A.isDown || teclas.LEFT.isDown);
     let dy = Number(teclas.S.isDown || teclas.DOWN.isDown) - Number(teclas.W.isDown || teclas.UP.isDown);
     if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
@@ -692,6 +989,14 @@ class Anoch extends Tela {
     if (!this.colide(horizontal)) this.arlen = horizontal;
     const vertical = { ...this.arlen, y: this.arlen.y + dy * distancia };
     if (!this.colide(vertical)) this.arlen = vertical;
+    const deslocamentoX = this.arlen.x - xAntes;
+    const deslocamentoY = this.arlen.y - yAntes;
+    this.arlenAndando = Boolean(deslocamentoX || deslocamentoY);
+    if (this.arlenAndando) {
+      this.direcaoArlen = Math.abs(deslocamentoX) > Math.abs(deslocamentoY)
+        ? (deslocamentoX < 0 ? 'esquerda' : 'direita')
+        : (deslocamentoY < 0 ? 'cima' : 'baixo');
+    }
     this.alvoCamera.setPosition(this.arlen.x + this.arlen.w / 2, this.arlen.y + this.arlen.h / 2);
     if (this.aviso.visible && this.time.now > this.mensagemAte) this.aviso.setVisible(false);
     this.renderizar();
@@ -700,6 +1005,15 @@ class Anoch extends Tela {
   renderizar() {
     const g = this.atores;
     g.clear();
+    if (this.arlenAndando) {
+      this.spriteArlen.play(`arlen-caminha-${this.direcaoArlen}`, true);
+    } else {
+      this.spriteArlen.anims.stop();
+      const quadroParado = {
+        baixo: 16, esquerda: 17, direita: 18, cima: 19,
+      }[this.direcaoArlen];
+      this.spriteArlen.setFrame(quadroParado);
+    }
     this.spriteArlen.setPosition(this.arlen.x + this.arlen.w / 2, this.arlen.y + 31);
     const centroArlen = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
     const pertoInscricao = Math.hypot(centroArlen.x - INSCRICAO_ANOCH.x, centroArlen.y - INSCRICAO_ANOCH.y) < 90;
@@ -721,7 +1035,11 @@ class Estrada extends Tela {
   preload() {
     this.load.image('estrada-miln', ESTRADA_MILN);
     this.load.image('guarda-estaca', GUARDA_ESTACA);
-    this.load.image('arlen-estrada', ARLEN_ESTRADA);
+    if (!this.textures.exists('arlen-andar')) {
+      this.load.spritesheet('arlen-andar', ARLEN_ESTRADA_SPRITESHEET, {
+        frameWidth: 320, frameHeight: 320,
+      });
+    }
     this.load.image('ragen-estrada', RAGEN_ESTRADA);
   }
 
@@ -731,6 +1049,9 @@ class Estrada extends Tela {
     this.acumulado = 0;
     this.desfocada = document.hidden;
     this.avisoAte = 0;
+    this.direcaoArlen = 'baixo';
+    this.arlenAndando = false;
+    registrarAnimacoesArlen(this);
     this.add.image(0, 70, 'estrada-miln').setOrigin(0).setDisplaySize(900, 580);
     desenharEstrada(this.add.graphics());
     this.guardasEstaca = Array.from({ length: 4 }, () => this.add.image(0, 0, 'guarda-estaca')
@@ -739,7 +1060,8 @@ class Estrada extends Tela {
     texto(this, 819, 277, 'FORTE MILN', { color: AZUL, fontSize: '12px' }).setOrigin(0.5, 0);
     this.atores = this.add.graphics();
     this.spriteRagen = this.add.image(0, 0, 'ragen-estrada').setDisplaySize(54, 66);
-    this.spriteArlen = this.add.image(0, 0, 'arlen-estrada').setDisplaySize(50, 64);
+    this.spriteArlen = this.add.sprite(0, 0, 'arlen-andar')
+      .setDisplaySize(90, 68).setFrame(16);
     this.nomeRagen = texto(this, 0, 0, 'Ragen', { color: AZUL, fontSize: '14px' }).setOrigin(0.5, 1);
     this.nomeArlen = texto(this, 0, 0, 'Arlen', { fontSize: '14px' }).setOrigin(0.5, 1);
     painel(this, 16, 12, 868, 48);
@@ -804,11 +1126,20 @@ class Estrada extends Tela {
     while (this.acumulado + 1e-8 >= PASSO) {
       this.acumulado -= PASSO;
       const m = this.movimento;
+      const arlenAntes = this.estado.arlen;
       this.estado = passoAprendiz(this.estado, {
         dx: Number(m.D.isDown || m.RIGHT.isDown) - Number(m.A.isDown || m.LEFT.isDown),
         dy: Number(m.S.isDown || m.DOWN.isDown) - Number(m.W.isDown || m.UP.isDown),
         ...this.entrada,
       });
+      const deslocamentoX = this.estado.arlen.x - arlenAntes.x;
+      const deslocamentoY = this.estado.arlen.y - arlenAntes.y;
+      this.arlenAndando = Boolean(deslocamentoX || deslocamentoY);
+      if (this.arlenAndando) {
+        this.direcaoArlen = Math.abs(deslocamentoX) > Math.abs(deslocamentoY)
+          ? (deslocamentoX < 0 ? 'esquerda' : 'direita')
+          : (deslocamentoY < 0 ? 'cima' : 'baixo');
+      }
       this.entrada = {};
       const { evento, tick, estoque, concluiu } = this.estado;
       som(this, evento);
@@ -847,6 +1178,15 @@ class Estrada extends Tela {
     });
     for (const { x, y, w } of demonios) monstro(g, x + w / 2, y);
     this.spriteRagen.setPosition(ragen.x + ragen.w / 2, ragen.y + 32);
+    if (this.arlenAndando) {
+      this.spriteArlen.play(`arlen-caminha-${this.direcaoArlen}`, true);
+    } else {
+      this.spriteArlen.anims.stop();
+      const quadroParado = {
+        baixo: 16, esquerda: 17, direita: 18, cima: 19,
+      }[this.direcaoArlen];
+      this.spriteArlen.setFrame(quadroParado);
+    }
     this.spriteArlen.setPosition(arlen.x + arlen.w / 2, arlen.y + 31)
       .setVisible(invulneravel === 0 || Math.floor(tick / 4) % 2 === 0);
     this.nomeRagen.setPosition(ragen.x + ragen.w / 2, ragen.y - 3);
@@ -880,18 +1220,18 @@ class Conclusao extends Tela {
   }
 
   create() {
-    this.rotular('Fim da prévia · início da exploração de Anoch');
+    this.rotular('Fim da prévia · caminho para Krasia');
     painel(this, 147, 186, 606, 264);
     titulo(this, 450, 225, 'Você chegou ao fim da prévia', { fontSize: '32px' }).setOrigin(0.5, 0);
-    texto(this, 450, 290, 'Arlen parte em busca das Ruínas de Anoch e do legado de Kaji.', {
+    texto(this, 450, 290, 'Antes de Anoch, Arlen precisa chegar a Krasia e enfrentar a investida de One Arm.', {
       color: CINZA, align: 'center', wordWrap: { width: 540 },
     }).setOrigin(0.5, 0);
-    texto(this, 450, 374, 'Enter · Explorar a estrada para Anoch', { color: AZUL })
+    texto(this, 450, 374, 'Enter · Seguir para Krasia', { color: AZUL })
       .setOrigin(0.5, 0).setInteractive({ useHandCursor: true })
-      .on('pointerdown', () => this.scene.start('anoch'));
+      .on('pointerdown', () => this.scene.start('krasia'));
     this.indicadorSom();
     this.teclado((codigo) => {
-      if (avancar(codigo)) this.scene.start('anoch');
+      if (avancar(codigo)) this.scene.start('krasia');
       else if (codigo === 'Escape') this.scene.start('menu');
     });
   }
@@ -905,6 +1245,6 @@ export function iniciarJogo(parent) {
     height: ALTURA,
     backgroundColor: '#09111c',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [Menu, Narrativa, Estrada, Conclusao, Anoch],
+    scene: [Menu, Narrativa, Estrada, Conclusao, Krasia, Anoch],
   });
 }

@@ -19,6 +19,8 @@ Fluxo planejado:
 
 As propriedades, materiais, superfícies e combinações dependem da lore e devem ser confirmadas antes da implementação definitiva.
 
+Para o arco de Krasia, fragmentos rúnicos recuperados após confrontos com Terraítas funcionam como espólio de missão. Eles não desbloqueiam uma guarda automaticamente: Arlen os leva de volta ao Bazar, onde Abban os aceita na conclusão do acordo que libera o mapa de Anoch. A coleta de fragmentos como loot é uma adaptação de gameplay; o aprendizado de guardas continua ligado à observação e ao estudo.
+
 As runas devem ser descobertas por observação de inscrições e sinais no mundo. Depois da descoberta, o jogador poderá estudá-las em locais apropriados — por exemplo, uma bancada ou uma fogueira preparada — e desenvolver seu domínio em uma árvore de habilidades específica de cada protagonista. A forma exata de desbloqueio e os efeitos continuam sujeitos à validação da lore e a protótipos.
 
 ## Proteções
@@ -53,4 +55,4 @@ Elden Ring serve como referência para locais de descanso; persistência entre s
 
 ## Inventário e recursos
 
-Estacas rúnicas, materiais, cura e recursos de missão precisam de regras claras de aquisição, limite, uso e persistência. Não fechar números ou economia sem protótipo e revisão da campanha de referência.
+Estacas rúnicas, fragmentos, cura e recursos de missão precisam de regras claras de aquisição, limite, uso e persistência. No primeiro confronto com One Arm, as estacas servem para contê-lo e abrir uma janela para os defensores; a derrota do chefe não significa sua morte. Não fechar números ou economia sem protótipo e revisão da campanha de referência.

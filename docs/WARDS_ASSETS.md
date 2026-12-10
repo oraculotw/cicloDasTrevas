@@ -6,7 +6,7 @@ Os 26 símbolos da página de referência estão separados como SVGs independent
 
 Cada SVG também tem um PNG transparente correspondente em `web/imagens/wards/sprites/`, pronto para pré-visualização e composição. As folhas de prévia são `previsualizacao-26-wards.png` e `previsualizacao-wards-protecao.png`.
 
-As quatro imagens de cutscene usam wards escolhidas para sugerir proteção — Defense Key, Forbiddance, Silence e Mending — aplicadas a paredes, cercas e ruínas. Os símbolos foram compostos nas próprias imagens a partir dos PNGs transparentes desta pasta; não são sobrepostos pelo jogo em tempo de execução. Os glifos são elementos gráficos do ambiente: não mudam as regras nem antecipam tatuagens no corpo de Arlen.
+As imagens de cutscene usam wards escolhidas para sugerir proteção — Defense Key, Forbiddance e Silence. Nas cenas de Tibbet, as wards devem ficar centralizadas dentro dos discos dos postes protetores; na aldeia, devem permanecer inteiramente dentro das paredes das casas. Os símbolos foram compostos nas próprias imagens a partir dos PNGs transparentes desta pasta; não são sobrepostos pelo jogo em tempo de execução. Os glifos são elementos gráficos do ambiente: não mudam as regras nem antecipam tatuagens no corpo de Arlen.
 
 ## Referência para arte futura
 
