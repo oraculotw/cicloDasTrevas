@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser/dist/phaser.esm.js';
+import { criarCenaFormacaoMiln } from './formacao-miln.js';
 import {
   criarAprendiz, passoAprendiz, LARGURA, ALTURA,
   OBSTACULOS, MURALHAS, ZONA_FORTE, RAIO_PROTECAO,
@@ -1151,7 +1152,7 @@ class Estrada extends Tela {
       }
       if (evento === 'reinicio') this.avisoAte = 0;
       if (concluiu) {
-        this.scene.start('narrativa', { transicao: true });
+        this.scene.start('formacao-miln');
         return;
       }
     }
@@ -1221,21 +1222,49 @@ class Conclusao extends Tela {
 
   create() {
     this.rotular('Fim da prévia · caminho para Krasia');
+    const anotacoes = this.registry.get('formacaoMiln');
     painel(this, 147, 186, 606, 264);
     titulo(this, 450, 225, 'Você chegou ao fim da prévia', { fontSize: '32px' }).setOrigin(0.5, 0);
     texto(this, 450, 290, 'Antes de Anoch, Arlen precisa chegar a Krasia e enfrentar a investida de One Arm.', {
       color: CINZA, align: 'center', wordWrap: { width: 540 },
     }).setOrigin(0.5, 0);
-    texto(this, 450, 374, 'Enter · Seguir para Krasia', { color: AZUL })
+    const continuar = texto(this, 450, 374, 'Enter · Seguir para Krasia', { color: AZUL })
       .setOrigin(0.5, 0).setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.scene.start('krasia'));
+    let diario;
+    const alternarDiario = () => {
+      const aberto = !diario.visible;
+      diario.setVisible(aberto);
+      continuar.setVisible(!aberto);
+      this.rotular(aberto ? 'Diário de Arlen · Miln' : 'Fim da prévia · caminho para Krasia');
+    };
+    if (anotacoes) {
+      texto(this, 450, 407, 'J · Consultar o diário de Miln', { color: AZUL })
+        .setOrigin(0.5, 0).setInteractive({ useHandCursor: true }).on('pointerdown', alternarDiario);
+      const [miln, newkirk, tibbet, angiers] = anotacoes.mapaDeThesa;
+      diario = this.add.container().setDepth(1).setVisible(false);
+      diario.add([
+        painel(this, 147, 173, 606, 290),
+        titulo(this, 174, 197, 'Diário de Arlen · Miln'),
+        titulo(this, 174, 253, 'Mapa de Thesa', { fontSize: '19px' }),
+        texto(this, 174, 284, `${newkirk} — ${miln} — ${tibbet}\nEstrada alta: ${miln} — ${angiers}`),
+        titulo(this, 174, 345, 'Ward da oficina de Cob', { fontSize: '19px' }),
+        texto(this, 174, 375, anotacoes.tracoDaWard.join(' → ')),
+        texto(this, 725, 425, 'J / Esc · Fechar', { color: AZUL }).setOrigin(1, 0)
+          .setInteractive({ useHandCursor: true }).on('pointerdown', alternarDiario),
+      ]);
+    }
     this.indicadorSom();
     this.teclado((codigo) => {
-      if (avancar(codigo)) this.scene.start('krasia');
+      if (diario && (codigo === 'KeyJ' || (diario.visible && codigo === 'Escape'))) alternarDiario();
+      else if (diario?.visible) return;
+      else if (avancar(codigo)) this.scene.start('krasia');
       else if (codigo === 'Escape') this.scene.start('menu');
     });
   }
 }
+
+const FormacaoMiln = criarCenaFormacaoMiln(Tela, { texto, titulo, painel, som, avancar });
 
 export function iniciarJogo(parent) {
   return new Phaser.Game({
@@ -1245,6 +1274,6 @@ export function iniciarJogo(parent) {
     height: ALTURA,
     backgroundColor: '#09111c',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [Menu, Narrativa, Estrada, Conclusao, Krasia, Anoch],
+    scene: [Menu, Narrativa, Estrada, FormacaoMiln, Conclusao, Krasia, Anoch],
   });
 }
