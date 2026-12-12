@@ -5,6 +5,8 @@ import {
   OBSTACULOS, MURALHAS, ZONA_FORTE, RAIO_PROTECAO,
 } from './regras/aprendiz.js';
 
+import { criarCenaClareiraIsometrica } from './clareira-isometrica.js';
+
 const FUNDO = new URL('../imagens/fundo_abertura_runas.png', import.meta.url).href;
 const ARLEN = new URL('../imagens/arlen.jpeg', import.meta.url).href;
 const FUNDO_ANOCH = new URL('../imagens/anoch-ruinas.png', import.meta.url).href;
@@ -17,6 +19,11 @@ const CUTSCENE_NOITE = new URL('../imagens/cutscene-noite.png', import.meta.url)
 const CUTSCENE_TIBBET = new URL('../imagens/cutscene-tibbet.png', import.meta.url).href;
 const CUTSCENE_TRAGEDIA = new URL('../imagens/cutscene-tragedia.png', import.meta.url).href;
 const CUTSCENE_ANOCH = new URL('../imagens/cutscene-anoch.png', import.meta.url).href;
+const WARD_FORBIDDANCE = new URL('../imagens/wards/sprites/forbiddance-ward.png', import.meta.url).href;
+const WARD_DEFENSE_KEY = new URL('../imagens/wards/sprites/defense-key-ward.png', import.meta.url).href;
+const WARD_SILENCE = new URL('../imagens/wards/sprites/silence-ward.png', import.meta.url).href;
+const ARLEN_PROTEGIDO_SPRITESHEET = new URL('../imagens/arlen-protegido-spritesheet.png', import.meta.url).href;
+const FUNDO_CUTTER_HOLLOW = new URL('../imagens/cutters-hollow-dawn.png', import.meta.url).href;
 const PASSO = 1000 / 60;
 const ANOCH_LARGURA = 1900;
 const ANOCH_ALTURA = 1400;
@@ -178,6 +185,12 @@ class Menu extends Tela {
   }
 
   create() {
+    if (new URLSearchParams(window.location.search).get('cena') === 'clareira-isometrica'
+      && !this.registry.get('atalhoClareiraVisitado')) {
+      this.registry.set('atalhoClareiraVisitado', true);
+      this.scene.start('clareira-isometrica');
+      return;
+    }
     this.etapa = 'abertura';
     this.rotular('Ciclo das Trevas — abertura');
     this.selecionado = 0;
@@ -188,10 +201,17 @@ class Menu extends Tela {
     }
     this.add.rectangle(239, 532, 422, 46, 0x071321).setOrigin(0);
     this.opcoes = this.add.container().setVisible(false);
-    this.opcoes.add(painel(this, 444, 417, 391, 157));
-    this.itens = ['Iniciar jornada', 'Controles', 'Voltar à abertura'].map((rotulo, i) => {
-      const item = texto(this, 472, 435 + 43 * i, rotulo, {
-        fontFamily: 'Georgia, serif', fontSize: '22px',
+    this.opcoes.add(painel(this, 400, 325, 478, 301));
+    this.itens = [
+      'Iniciar jornada',
+      'Controles',
+      'Prévia de teste · O Protegido salva Leesha e Rojer',
+      'Teste de área · Cutter’s Hollow',
+      'Testes visuais',
+      'Voltar à abertura',
+    ].map((rotulo, i) => {
+      const item = texto(this, 422, 340 + 47 * i, rotulo, {
+        fontFamily: 'Georgia, serif', fontSize: i === 2 ? '15px' : i === 3 ? '18px' : '20px',
       }).setInteractive({ useHandCursor: true });
       item.on('pointerover', () => {
         this.selecionado = i;
@@ -211,6 +231,21 @@ class Menu extends Tela {
     this.abertura.add(texto(this, 450, 553, 'Pressione uma tecla para abrir o menu', {
       color: AZUL, fontSize: '18px',
     }).setOrigin(0.5));
+    this.testesVisuais = this.add.container().setVisible(false);
+    this.testesVisuais.add(this.add.rectangle(0, 0, LARGURA, ALTURA, 0x090e13, 0.83).setOrigin(0));
+    this.testesVisuais.add(painel(this, 190, 164, 520, 302));
+    this.testesVisuais.add(titulo(this, 225, 198, 'Testes visuais · Cutter’s Hollow'));
+    this.opcoesVisuais = ['Cena isométrica', 'Prévia atual', 'Voltar ao menu'].map((rotulo, indice) => {
+      const y = 254 + 59 * indice;
+      const area = painel(this, 222, y, 456, 48).setInteractive({ useHandCursor: true });
+      const legenda = texto(this, 243, y + 13, rotulo);
+      area.on('pointerdown', () => {
+        this.selecionadoVisual = indice;
+        this.escolherVisual();
+      });
+      this.testesVisuais.add([area, legenda]);
+      return { area, legenda };
+    });
     this.controles = this.add.container().setVisible(false);
     this.controles.add(this.add.rectangle(0, 0, LARGURA, ALTURA, 0x02070d, 0.84).setOrigin(0));
     this.controles.add(painel(this, 172, 153, 556, 356));
@@ -233,13 +268,22 @@ class Menu extends Tela {
     this.indicadorSom(860, 600);
     this.teclado((codigo) => {
       if (this.etapa === 'abertura') this.abrir();
+      else if (this.etapa === 'testes-visuais') {
+        if (codigo === 'Escape') this.abrir();
+        else if (avancar(codigo)) this.escolherVisual();
+        else if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(codigo)) {
+          const direcao = ['ArrowUp', 'KeyW'].includes(codigo) ? -1 : 1;
+          this.selecionadoVisual = (this.selecionadoVisual + direcao + this.opcoesVisuais.length) % this.opcoesVisuais.length;
+          this.destacarTesteVisual();
+        }
+      }
       else if (this.etapa === 'controles') {
         if (codigo === 'Escape' || avancar(codigo)) this.abrir();
       } else if (avancar(codigo)) this.escolher();
       else if (codigo === 'Escape') this.voltar();
       else if (['ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(codigo)) {
         const anterior = codigo === 'ArrowUp' || codigo === 'KeyW';
-        this.selecionado = (this.selecionado + (anterior ? 2 : 1)) % this.itens.length;
+        this.selecionado = (this.selecionado + (anterior ? this.itens.length - 1 : 1)) % this.itens.length;
         this.atualizarSelecao();
         som(this, 'dialogo');
       }
@@ -252,6 +296,7 @@ class Menu extends Tela {
     this.rotular('Ciclo das Trevas — menu');
     this.abertura.setVisible(false);
     this.controles.setVisible(false);
+    this.testesVisuais.setVisible(false);
     this.opcoes.setVisible(true);
     som(this, 'nucleo');
   }
@@ -281,7 +326,30 @@ class Menu extends Tela {
       this.rotular('Ciclo das Trevas — controles');
       this.opcoes.setVisible(false);
       this.controles.setVisible(true);
-    } else this.voltar();
+    } else if (this.selecionado === 2) this.scene.start('resgate-estrada');
+    else if (this.selecionado === 3) this.scene.start('cutter-hollow');
+    else if (this.selecionado === 4) {
+      this.etapa = 'testes-visuais';
+      this.selecionadoVisual = 0;
+      this.rotular('Testes visuais · Cutter’s Hollow');
+      this.opcoes.setVisible(false);
+      this.testesVisuais.setVisible(true);
+      this.destacarTesteVisual();
+    }
+    else this.voltar();
+  }
+
+  destacarTesteVisual() {
+    this.opcoesVisuais.forEach(({ area, legenda }, indice) => {
+      const ativo = indice === this.selecionadoVisual;
+      area.setStrokeStyle(1, ativo ? 0xf1cb87 : 0x47768b);
+      legenda.setColor(ativo ? OURO : GELO);
+    });
+  }
+
+  escolherVisual() {
+    if (this.selecionadoVisual === 2) this.abrir();
+    else this.scene.start(this.selecionadoVisual === 0 ? 'clareira-isometrica' : 'cutter-hollow');
   }
 }
 
@@ -1264,7 +1332,754 @@ class Conclusao extends Tela {
   }
 }
 
+function registrarAnimacoesArlenProtegido(cena) {
+  const direcoes = [
+    ['baixo', 0], ['esquerda', 7], ['direita', 14], ['cima', 21],
+  ];
+  for (const [direcao, inicio] of direcoes) {
+    const animacoes = [
+      [`arlen-protegido-caminha-${direcao}`, inicio + 1, inicio + 2, 8, -1],
+      [`arlen-protegido-soco-${direcao}`, inicio + 3, inicio + 4, 13, 0],
+      [`arlen-protegido-chute-${direcao}`, inicio + 5, inicio + 6, 13, 0],
+    ];
+    for (const [key, start, end, frameRate, repeat] of animacoes) {
+      if (!cena.anims.exists(key)) {
+        cena.anims.create({
+          key,
+          frames: cena.anims.generateFrameNumbers('arlen-protegido', { start, end }),
+          frameRate,
+          repeat,
+        });
+      }
+    }
+  }
+}
+
+class ResgateEstrada extends Tela {
+  constructor() {
+    super('resgate-estrada');
+  }
+
+  preload() {
+    if (!this.textures.exists('arlen-protegido')) {
+      this.load.spritesheet('arlen-protegido', ARLEN_PROTEGIDO_SPRITESHEET, {
+        frameWidth: 237, frameHeight: 237,
+      });
+    }
+  }
+
+  create() {
+    this.rotular('Estrada para Cutter’s Hollow · O Protegido salva Leesha e Rojer');
+    registrarAnimacoesArlenProtegido(this);
+    this.fase = 'aproximacao';
+    this.inicioNoite = null;
+    this.player = { x: 115, y: 460 };
+    this.facing = 'direita';
+    this.andando = false;
+    this.vida = 100;
+    this.invulneravelAte = 0;
+    this.protecaoGrupo = 3;
+    this.inimigos = [];
+    this.totalInimigos = 0;
+    this.proximoSurgimento = 0;
+    this.proximaMusica = 0;
+    this.musicaAte = 0;
+    this.curativoDisponivel = true;
+    this.proximoAtaque = { soco: 0, chute: 0 };
+    this.animacaoAtaque = null;
+    this.animacaoAtaqueAte = 0;
+    this.efeitoAtaqueAte = 0;
+    this.danoAte = 0;
+    this.teclasMovimento = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
+
+    this.cenario = this.add.graphics().setDepth(0);
+    this.desenharCenario();
+    this.sombraNoite = this.add.rectangle(450, 325, 900, 650, 0x091326, 0.14)
+      .setDepth(1).setOrigin(0.5);
+    this.atores = this.add.graphics().setDepth(4);
+    this.efeitos = this.add.graphics().setDepth(6);
+    this.spriteArlen = this.add.sprite(this.player.x, this.player.y, 'arlen-protegido')
+      .setDisplaySize(94, 94).setFrame(14).setDepth(5);
+
+    painel(this, 16, 12, 868, 52).setDepth(20);
+    titulo(this, 31, 24, 'ESTRADA PARA CUTTER’S HOLLOW', { fontSize: '20px' }).setDepth(21);
+    this.status = texto(this, 865, 29, 'Ao anoitecer', { color: OURO, fontSize: '15px' })
+      .setOrigin(1, 0).setDepth(21);
+    this.objetivo = texto(this, 450, 77, 'Encontre os viajantes', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5, 0).setDepth(21);
+    this.prompt = texto(this, 450, 555, '', {
+      color: AZUL, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5, 0).setDepth(24);
+    this.falaFundo = painel(this, 30, 466, 840, 126).setDepth(22).setVisible(false);
+    this.fala = texto(this, 52, 486, '', {
+      fontSize: '18px', lineSpacing: 6, wordWrap: { width: 792 },
+    }).setDepth(23).setVisible(false);
+    this.vidaHud = texto(this, 20, 620, '', { fontSize: '14px' }).setDepth(21);
+    this.controlesHud = texto(this, 880, 620,
+      'WASD/Setas · mover   Espaço · soco   Q · chute   E · música   F · cuidado',
+      { color: CINZA, fontSize: '12px' }).setOrigin(1, 0).setDepth(21);
+    this.aviso = texto(this, 450, 119, '', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 7 },
+      align: 'center', wordWrap: { width: 720 },
+    }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
+    this.nomeLeesha = texto(this, 680, 434, 'LEESHA', {
+      color: GELO, fontSize: '11px', stroke: '#111827', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(7);
+    this.nomeRojer = texto(this, 729, 452, 'ROJER', {
+      color: GELO, fontSize: '11px', stroke: '#111827', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(7);
+    this.indicadorSom(862, 600);
+    this.statusSom.setDepth(21);
+
+    this.teclado((codigo) => {
+      if (codigo === 'Escape') {
+        this.scene.start('menu');
+        return;
+      }
+      if (this.dialogo) {
+        if (avancar(codigo)) this.proximaFala();
+        return;
+      }
+      if (this.fase === 'aproximacao' && codigo === 'KeyE' && this.pertoDosViajantes()) {
+        this.iniciarResgate();
+      } else if (this.fase === 'combate') {
+        if (codigo === 'Space') this.atacar('soco');
+        else if (codigo === 'KeyQ') this.atacar('chute');
+        else if (codigo === 'KeyE') this.tocarSinal();
+        else if (codigo === 'KeyF') this.usarCurativo();
+      } else if (this.fase === 'fim') {
+        if (codigo === 'KeyR') this.scene.restart();
+        else if (avancar(codigo)) this.scene.start('cutter-hollow');
+      } else if (this.fase === 'derrota' && codigo === 'KeyR') this.scene.restart();
+    });
+
+    this.falar([
+      'Estrada para Cutter’s Hollow. O sol desaparece atrás das colinas.',
+      'À frente, uma proteção portátil foi roubada. Duas silhuetas tentam conter a névoa que sobe do chão.',
+    ], () => {
+      this.objetivo.setText('Encontre Leesha e Rojer');
+    });
+    this.atualizarHud();
+  }
+
+  desenharCenario() {
+    const g = this.cenario;
+    g.fillGradientStyle(0x493d4d, 0x79604f, 0x151e30, 0x111a2b).fillRect(0, 0, 900, 650);
+    g.fillStyle(0xe68c61, 0.38).fillCircle(718, 181, 74);
+    g.fillStyle(0xf1b779, 0.2).fillCircle(718, 181, 105);
+    poligono(g, 0x252638, [[0, 260], [114, 170], [224, 257], [351, 151], [474, 251], [610, 174], [900, 265], [900, 390], [0, 390]]);
+    poligono(g, 0x34313a, [[0, 330], [146, 247], [287, 332], [451, 235], [626, 337], [782, 268], [900, 323], [900, 440], [0, 440]]);
+    g.fillStyle(0x5c4b42).fillEllipse(444, 442, 1020, 350);
+    g.fillStyle(0x6e5949, 0.74).fillEllipse(433, 467, 820, 210);
+    poligono(g, 0x453a38, [[0, 420], [308, 393], [590, 418], [900, 386], [900, 650], [0, 650]]);
+    // Um trilho de carroça e pedras indicam a emboscada sem mostrar a violência.
+    g.lineStyle(3, 0x927655, 0.55).lineBetween(124, 535, 740, 388)
+      .lineBetween(160, 570, 777, 423);
+    [[91, 371, 29], [309, 487, 19], [572, 365, 25], [809, 500, 34], [845, 337, 20]]
+      .forEach(([x, y, r], i) => {
+        g.fillStyle(i % 2 ? 0x393338 : 0x55453d).fillEllipse(x, y, r * 1.8, r);
+        g.lineStyle(1, 0x8f7153, 0.55).strokeEllipse(x, y, r * 1.8, r);
+      });
+    // O círculo portátil foi levado; restam apenas marcas incompletas no chão.
+    g.lineStyle(2, 0x5faabd, 0.4).arc(716, 414, 68, 0.2, 2.35, false)
+      .arc(716, 414, 68, 3.65, 5.4, false);
+    g.fillStyle(0x322826).fillRect(623, 438, 55, 12).fillRect(760, 439, 34, 9);
+    g.fillStyle(0x755947, 0.75).fillTriangle(638, 446, 671, 446, 649, 402);
+    g.lineStyle(2, 0xb5895d, 0.55).lineBetween(649, 405, 649, 440);
+    g.fillStyle(0x20202a, 0.7).fillEllipse(435, 606, 800, 55);
+    // Silhuetas da névoa começam longe dos viajantes, antes dos Terraítas surgirem.
+    for (let i = 0; i < 7; i++) {
+      g.fillStyle(0x9ab4c6, 0.045 + i * 0.003).fillEllipse(82 + i * 124, 300 + (i % 3) * 21, 190, 37);
+    }
+  }
+
+  falar(linhas, aoFinal = null) {
+    this.dialogo = linhas;
+    this.indiceFala = 0;
+    this.aoFinal = aoFinal;
+    this.fala.setText(linhas[0]);
+    this.fala.setVisible(true);
+    this.falaFundo.setVisible(true);
+    this.prompt.setText('Enter / E / Espaço · Continuar');
+  }
+
+  proximaFala() {
+    this.indiceFala += 1;
+    if (this.indiceFala < this.dialogo.length) {
+      this.fala.setText(this.dialogo[this.indiceFala]);
+      return;
+    }
+    const concluir = this.aoFinal;
+    this.dialogo = null;
+    this.aoFinal = null;
+    this.falaFundo.setVisible(false);
+    this.fala.setVisible(false);
+    this.prompt.setText('');
+    if (concluir) concluir();
+    this.atualizarHud();
+  }
+
+  pertoDosViajantes() {
+    return Math.hypot(this.player.x - 687, this.player.y - 421) < 112;
+  }
+
+  iniciarResgate() {
+    this.falar([
+      'Leesha: “Não se aproxime. A névoa está subindo.”',
+      'Arlen: “Fiquem atrás de mim.”',
+      'Rojer: “Há mais vindo pela estrada.”',
+    ], () => {
+      this.fase = 'combate';
+      this.objetivo.setText('Proteja Leesha e Rojer dos Terraítas');
+      this.inicioNoite = this.time.now;
+      this.proximoSurgimento = this.time.now + 650;
+      this.status.setText('Noite · O Protegido');
+    });
+  }
+
+  atacar(tipo = 'soco') {
+    const agora = this.time.now;
+    if (agora < this.proximoAtaque[tipo]) return;
+    const eChute = tipo === 'chute';
+    const alcanceMaximo = eChute ? 142 : 104;
+    const dano = eChute ? 2 : 1;
+    const recuo = eChute ? 42 : 23;
+    const atordoamento = eChute ? 420 : 250;
+    this.proximoAtaque[tipo] = agora + (eChute ? 590 : 330);
+    this.animacaoAtaque = `arlen-protegido-${tipo}-${this.facing}`;
+    this.animacaoAtaqueAte = agora + (eChute ? 330 : 250);
+    this.tipoAtaqueAtual = tipo;
+    this.efeitoAtaqueAte = agora + (eChute ? 245 : 175);
+    const frente = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] }[this.facing];
+    const alvo = this.inimigos
+      .filter((inimigo) => inimigo.vida > 0)
+      .map((inimigo) => {
+        const dx = inimigo.x - this.player.x;
+        const dy = inimigo.y - this.player.y;
+        const distancia = Math.hypot(dx, dy);
+        const alinhado = (dx * frente[0] + dy * frente[1]) / (distancia || 1);
+        return { inimigo, distancia, alinhado };
+      })
+      .filter(({ distancia, alinhado }) => distancia < alcanceMaximo && alinhado > 0.12)
+      .sort((a, b) => a.distancia - b.distancia)[0]?.inimigo;
+    if (!alvo) {
+      som(this, 'dialogo');
+      return;
+    }
+    alvo.vida -= dano;
+    alvo.atordoadoAte = agora + atordoamento;
+    const dx = alvo.x - this.player.x;
+    const dy = alvo.y - this.player.y;
+    const distancia = Math.hypot(dx, dy) || 1;
+    alvo.x += (dx / distancia) * recuo;
+    alvo.y += (dy / distancia) * recuo;
+    som(this, 'nucleo');
+    if (alvo.vida <= 0) {
+      alvo.morto = true;
+    }
+  }
+
+  tocarSinal() {
+    if (this.time.now < this.proximaMusica) return;
+    this.proximaMusica = this.time.now + 7800;
+    this.musicaAte = this.time.now + 1450;
+    this.inimigos.forEach((inimigo) => {
+      inimigo.atordoadoAte = Math.max(inimigo.atordoadoAte, this.musicaAte);
+    });
+    this.mostrarAviso('Rojer toca uma nota áspera. Os Terraítas hesitam por um instante.', 1900);
+    som(this, 'reliquia');
+  }
+
+  usarCurativo() {
+    if (!this.curativoDisponivel || this.vida >= 100) return;
+    this.curativoDisponivel = false;
+    this.vida = Math.min(100, this.vida + 35);
+    this.mostrarAviso('Leesha fecha o ferimento e manda Arlen manter-se de pé.', 1800);
+    som(this, 'runa');
+    this.atualizarHud();
+  }
+
+  mostrarAviso(mensagem, duracao = 1300) {
+    this.aviso.setText(mensagem).setVisible(true);
+    this.avisoAte = this.time.now + duracao;
+  }
+
+  atualizarHud() {
+    this.vidaHud.setText(`Arlen ${this.vida}/100   ·   Proteção do grupo ${'◆'.repeat(this.protecaoGrupo)}${'◇'.repeat(3 - this.protecaoGrupo)}`)
+      .setColor(this.vida <= 30 ? '#ff9b92' : GELO);
+    if (this.fase === 'combate') {
+      const musica = this.time.now >= this.proximaMusica ? 'E · música pronta' : 'E · música recarregando';
+      const cuidado = this.curativoDisponivel ? 'F · cuidado disponível' : 'F · cuidado usado';
+      this.controlesHud.setText(`Espaço · soco   Q · chute   ${musica}   ${cuidado}`);
+    }
+  }
+
+  surgirInimigo() {
+    if (this.totalInimigos >= 6) return;
+    const entradas = [
+      [34, 304], [866, 321], [122, 185], [822, 455], [424, 135], [42, 456],
+    ];
+    const [x, y] = entradas[this.totalInimigos];
+    this.inimigos.push({
+      x, y, vida: this.totalInimigos === 2 || this.totalInimigos === 5 ? 2 : 1,
+      velocidade: 72 + (this.totalInimigos % 3) * 9,
+      escala: this.totalInimigos === 2 || this.totalInimigos === 5 ? 1.35 : 1,
+      proximoGolpe: 0, atordoadoAte: 0, morto: false,
+    });
+    this.totalInimigos += 1;
+    this.proximoSurgimento = this.time.now + 1550;
+  }
+
+  atualizarCombate(dt) {
+    if (this.totalInimigos < 6 && this.time.now >= this.proximoSurgimento) this.surgirInimigo();
+    const alvoGrupo = { x: 701, y: 425 };
+    this.inimigos.forEach((inimigo) => {
+      if (inimigo.morto || this.time.now < inimigo.atordoadoAte) return;
+      const dxJogador = this.player.x - inimigo.x;
+      const dyJogador = this.player.y - inimigo.y;
+      const distJogador = Math.hypot(dxJogador, dyJogador);
+      const mirandoArlen = distJogador < 148;
+      const alvo = mirandoArlen ? this.player : alvoGrupo;
+      const dx = alvo.x - inimigo.x;
+      const dy = alvo.y - inimigo.y;
+      const distancia = Math.hypot(dx, dy) || 1;
+      if (distancia > 26) {
+        inimigo.x += (dx / distancia) * inimigo.velocidade * dt;
+        inimigo.y += (dy / distancia) * inimigo.velocidade * dt;
+      } else if (this.time.now >= inimigo.proximoGolpe) {
+        inimigo.proximoGolpe = this.time.now + 920;
+        if (mirandoArlen) {
+          if (this.time.now >= this.invulneravelAte) {
+            this.vida = Math.max(0, this.vida - 8);
+            this.invulneravelAte = this.time.now + 1200;
+            this.danoAte = this.time.now + 280;
+            this.cameras.main.shake(170, 0.008);
+            som(this, 'dano');
+          }
+        } else {
+          this.protecaoGrupo = Math.max(0, this.protecaoGrupo - 1);
+          inimigo.morto = true;
+          this.cameras.main.shake(170, 0.006);
+          som(this, 'dano');
+          this.mostrarAviso('Um Terraíta alcançou os viajantes. Intercepte os próximos!', 1550);
+        }
+        this.atualizarHud();
+      }
+    });
+    this.inimigos = this.inimigos.filter((inimigo) => !inimigo.morto);
+    if (this.vida <= 0 || this.protecaoGrupo <= 0) {
+      this.fase = 'derrota';
+      this.objetivo.setText('A proteção cedeu');
+      this.falar(['A noite vence esta tentativa. Recomece e use o sinal de Rojer para ganhar tempo.']);
+      return;
+    }
+    if (this.totalInimigos === 6 && this.inimigos.length === 0) this.concluirResgate();
+  }
+
+  concluirResgate() {
+    this.fase = 'fim';
+    this.objetivo.setText('Leesha e Rojer estão a salvo');
+    this.status.setText('Amanhecer');
+    this.falar([
+      'A pressão da névoa diminui quando a primeira luz alcança a estrada.',
+      'Leesha: “Cutter’s Hollow fica a um dia daqui. Meu pai está doente e a cidade precisa de ajuda.”',
+      'Rojer: “Vamos juntos. Mas, quando os demônios voltarem, vou tocar antes que cheguem perto.”',
+      'Arlen aceita acompanhá-los. A confiança virá durante o caminho.',
+    ]);
+  }
+
+  update(_, delta) {
+    const dt = Math.min(delta / 1000, 0.04);
+    const escurecer = Phaser.Math.Clamp((this.time.now - (this.inicioNoite ?? this.time.now)) / 18000, 0, 1);
+    this.sombraNoite.setAlpha(this.fase === 'fim' ? 0.06 : 0.14 + escurecer * 0.34);
+    if (!this.dialogo && (this.fase === 'aproximacao' || this.fase === 'combate')) {
+      const k = this.teclasMovimento;
+      let dx = Number(k.D.isDown || k.RIGHT.isDown) - Number(k.A.isDown || k.LEFT.isDown);
+      let dy = Number(k.S.isDown || k.DOWN.isDown) - Number(k.W.isDown || k.UP.isDown);
+      if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+      this.andando = Boolean(dx || dy);
+      if (this.andando) {
+        this.facing = Math.abs(dx) > Math.abs(dy)
+          ? (dx < 0 ? 'esquerda' : 'direita') : (dy < 0 ? 'cima' : 'baixo');
+        this.player.x = Phaser.Math.Clamp(this.player.x + dx * 192 * dt, 34, 866);
+        this.player.y = Phaser.Math.Clamp(this.player.y + dy * 192 * dt, 113, 534);
+      }
+    } else this.andando = false;
+
+    if (!this.dialogo && this.fase === 'combate') this.atualizarCombate(dt);
+    this.atualizarSpriteArlen();
+    this.renderizarAtores();
+    this.prompt.setText(this.obterPrompt());
+    if (this.fase === 'combate') this.atualizarHud();
+    if (this.aviso.visible && !this.dialogo && this.time.now > (this.avisoAte ?? 0)) {
+      this.aviso.setVisible(false);
+    }
+  }
+
+  obterPrompt() {
+    if (this.dialogo) return 'Enter / E / Espaço · Continuar';
+    if (this.fase === 'aproximacao') return this.pertoDosViajantes()
+      ? 'E · Falar com os viajantes' : 'WASD / Setas · Aproximar-se dos viajantes';
+    if (this.fase === 'combate') return 'Proteja o grupo. Use E para interromper a investida.';
+    if (this.fase === 'fim') return 'Enter · Seguir para Cutter’s Hollow   R · Repetir   Esc · Menu';
+    return 'R · Tentar novamente   Esc · Menu';
+  }
+
+  atualizarSpriteArlen() {
+    if (this.time.now < this.animacaoAtaqueAte && this.animacaoAtaque) {
+      this.spriteArlen.play(this.animacaoAtaque, true);
+    } else if (this.andando && this.fase !== 'fim' && this.fase !== 'derrota') {
+      this.spriteArlen.play(`arlen-protegido-caminha-${this.facing}`, true);
+    } else {
+      this.spriteArlen.anims.stop();
+      const inicio = { baixo: 0, esquerda: 7, direita: 14, cima: 21 }[this.facing];
+      const quadro = inicio;
+      this.spriteArlen.setFrame(quadro);
+    }
+    this.spriteArlen.setPosition(this.player.x, this.player.y)
+      .setVisible(this.time.now >= this.invulneravelAte || Math.floor(this.time.now / 80) % 2 === 0);
+    this.spriteArlen.setTint(this.time.now < this.danoAte ? 0xffaaa0 : 0xffffff);
+  }
+
+  renderizarAtores() {
+    const g = this.atores;
+    g.clear();
+    this.efeitos.clear();
+    // Leesha mantém o estojo de ervas; Rojer segura o alaúde mesmo ferido.
+    figura(g, 680, 397, 0x4d5142, 0x9fc58c);
+    g.fillStyle(0x90734d).fillRoundedRect(660, 422, 13, 11, 2);
+    figura(g, 729, 416, 0x633d3c, 0xd1ad72);
+    g.lineStyle(3, 0xd6bd89).lineBetween(737, 421, 749, 399);
+    g.lineStyle(2, 0xe3d4ae).lineBetween(740, 416, 751, 397);
+
+    for (const inimigo of this.inimigos) {
+      monstro(g, inimigo.x, inimigo.y, inimigo.escala);
+      if (inimigo.vida > 1) {
+        g.fillStyle(0xee796b, 0.95).fillRect(inimigo.x - 10, inimigo.y - 11, 20, 3);
+      }
+      if (this.time.now < inimigo.atordoadoAte) {
+        g.lineStyle(2, 0x8beaff, 0.75).strokeCircle(inimigo.x, inimigo.y + 18, 24);
+      }
+    }
+    if (this.time.now < this.musicaAte) {
+      const t = 1 - (this.musicaAte - this.time.now) / 1450;
+      this.efeitos.lineStyle(3, 0x9ae8fb, 0.72 * (1 - t))
+        .strokeCircle(729, 416, 34 + t * 270);
+    }
+    if (this.time.now < this.efeitoAtaqueAte) {
+      const frente = { cima: [0, -1], baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0] }[this.facing];
+      const comprimento = this.tipoAtaqueAtual === 'chute' ? 106 : 76;
+      const cor = this.tipoAtaqueAtual === 'chute' ? 0x73e7f5 : 0xc7f5ff;
+      this.efeitos.lineStyle(this.tipoAtaqueAtual === 'chute' ? 7 : 5, cor, 0.88)
+        .lineBetween(this.player.x + frente[0] * 20, this.player.y + frente[1] * 20,
+          this.player.x + frente[0] * comprimento - frente[1] * 18,
+          this.player.y + frente[1] * comprimento + frente[0] * 18);
+    }
+  }
+}
+
+class CutterHollow extends Tela {
+  constructor() {
+    super('cutter-hollow');
+  }
+
+  preload() {
+    if (!this.textures.exists('cutter-hollow-dawn')) this.load.image('cutter-hollow-dawn', FUNDO_CUTTER_HOLLOW);
+    if (!this.textures.exists('arlen-protegido')) {
+      this.load.spritesheet('arlen-protegido', ARLEN_PROTEGIDO_SPRITESHEET, {
+        frameWidth: 237, frameHeight: 237,
+      });
+    }
+    if (!this.textures.exists('cutter-ward-forbiddance')) this.load.image('cutter-ward-forbiddance', WARD_FORBIDDANCE);
+    if (!this.textures.exists('cutter-ward-defense-key')) this.load.image('cutter-ward-defense-key', WARD_DEFENSE_KEY);
+    if (!this.textures.exists('cutter-ward-silence')) this.load.image('cutter-ward-silence', WARD_SILENCE);
+  }
+
+  create() {
+    this.rotular('Cutter’s Hollow · Amanhecer depois do ataque');
+    registrarAnimacoesArlenProtegido(this);
+    this.fase = 'chegada';
+    this.player = { x: 450, y: 557 };
+    this.facing = 'cima';
+    this.andando = false;
+    this.ervasColetadas = 0;
+    this.marcosReparados = 0;
+    this.pacotesErvas = [
+      { x: 630, y: 229, coletado: false },
+      { x: 690, y: 259, coletado: false },
+      { x: 618, y: 282, coletado: false },
+    ];
+    this.marcos = [
+      { x: 122, y: 405, ward: 'cutter-ward-forbiddance', reparado: false },
+      { x: 753, y: 327, ward: 'cutter-ward-defense-key', reparado: false },
+      { x: 459, y: 270, ward: 'cutter-ward-silence', reparado: false },
+    ];
+    this.obstaculos = [
+      { x: 0, y: 66, w: 321, h: 163 },
+      { x: 352, y: 49, w: 104, h: 112 },
+      { x: 611, y: 40, w: 257, h: 147 },
+      { x: 404, y: 391, w: 88, h: 75 },
+      { x: 572, y: 405, w: 83, h: 57 },
+      { x: 0, y: 480, w: 127, h: 170 },
+      { x: 776, y: 350, w: 124, h: 182 },
+    ];
+    this.teclasMovimento = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
+
+    this.mapa = this.add.image(450, 0, 'cutter-hollow-dawn')
+      .setOrigin(0.5, 0).setDisplaySize(1039, 650).setDepth(0);
+    this.sombraManha = this.add.rectangle(450, 325, 900, 650, 0xf2bd75, 0.035)
+      .setDepth(1).setBlendMode(Phaser.BlendModes.SCREEN);
+    this.marcadores = this.add.graphics().setDepth(3);
+    this.atores = this.add.graphics().setDepth(4);
+    this.spriteArlen = this.add.sprite(this.player.x, this.player.y, 'arlen-protegido')
+      .setDisplaySize(88, 88).setFrame(21).setDepth(5);
+    this.glifosMarcos = this.marcos.map(({ x, y, ward }) =>
+      this.add.image(x, y - 17, ward).setDisplaySize(27, 27).setDepth(4.5).setAlpha(0.4));
+
+    painel(this, 16, 12, 868, 52).setDepth(20);
+    titulo(this, 31, 24, 'CUTTER’S HOLLOW', { fontSize: '20px' }).setDepth(21);
+    this.status = texto(this, 865, 29, 'Dia · Amanhecer', { color: OURO, fontSize: '15px' })
+      .setOrigin(1, 0).setDepth(21);
+    this.objetivo = texto(this, 450, 77, 'Encontre Leesha diante da Holy House', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5, 0).setDepth(21);
+    this.prompt = texto(this, 450, 555, '', {
+      color: AZUL, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5, 0).setDepth(24);
+    this.falaFundo = painel(this, 30, 466, 840, 126).setDepth(22).setVisible(false);
+    this.fala = texto(this, 52, 486, '', {
+      fontSize: '18px', lineSpacing: 6, wordWrap: { width: 792 },
+    }).setDepth(23).setVisible(false);
+    this.aviso = texto(this, 450, 119, '', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 7 },
+      align: 'center', wordWrap: { width: 720 },
+    }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
+    this.nomeLeesha = texto(this, 218, 325, 'LEESHA', {
+      color: GELO, fontSize: '12px', stroke: '#111827', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(7);
+    this.nomeRojer = texto(this, 512, 438, 'ROJER', {
+      color: GELO, fontSize: '12px', stroke: '#111827', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(7);
+    this.nomeFerido = texto(this, 350, 392, 'SOBREVIVENTE', {
+      color: GELO, fontSize: '10px', stroke: '#111827', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(7);
+    this.indicadorSom(862, 600);
+    this.statusSom.setDepth(21);
+
+    this.teclado((codigo) => {
+      if (codigo === 'Escape') {
+        this.scene.start('menu');
+        return;
+      }
+      if (this.dialogo) {
+        if (avancar(codigo)) this.proximaFala();
+        return;
+      }
+      if (codigo === 'KeyE') {
+        const alvo = this.proximaInteracao();
+        if (alvo) this.interagir(alvo);
+      }
+    });
+
+    this.falar([
+      'Depois de uma longa jornada, Arlen, Leesha e Rojer chegam a Cutter’s Hollow ao amanhecer.',
+      'A vila ainda carrega as marcas do ataque. Leesha corre para a Holy House, onde Erny e os sobreviventes precisam de cuidados.',
+    ], () => this.objetivo.setText('Encontre Leesha diante da Holy House'));
+    this.desenharAtores();
+    this.atualizarPrompt();
+  }
+
+  falar(linhas, aoFinal = null) {
+    this.dialogo = linhas;
+    this.indiceFala = 0;
+    this.aoFinal = aoFinal;
+    this.fala.setText(linhas[0]).setVisible(true);
+    this.falaFundo.setVisible(true);
+    this.prompt.setText('Enter / E / Espaço · Continuar');
+  }
+
+  proximaFala() {
+    this.indiceFala += 1;
+    if (this.indiceFala < this.dialogo.length) {
+      this.fala.setText(this.dialogo[this.indiceFala]);
+      return;
+    }
+    const concluir = this.aoFinal;
+    this.dialogo = null;
+    this.aoFinal = null;
+    this.falaFundo.setVisible(false);
+    this.fala.setVisible(false);
+    if (concluir) concluir();
+    this.atualizarPrompt();
+  }
+
+  proximaInteracao() {
+    const perto = (a, b, limite = 66) => Math.hypot(this.player.x - a, this.player.y - b) < limite;
+    if (this.fase === 'chegada' && perto(218, 291, 74)) return { tipo: 'leesha' };
+    if (this.fase === 'ervas') {
+      const erva = this.pacotesErvas.find((item) => !item.coletado && perto(item.x, item.y, 53));
+      if (erva) return { tipo: 'erva', item: erva };
+    }
+    if (this.fase === 'entrega' && perto(218, 291, 74)) return { tipo: 'entrega' };
+    if (this.fase === 'marcos') {
+      const marco = this.marcos.find((item) => !item.reparado && perto(item.x, item.y, 58));
+      if (marco) return { tipo: 'marco', item: marco };
+    }
+    if (this.fase === 'rojer' && perto(512, 410, 72)) return { tipo: 'rojer' };
+    if (this.fase === 'livre') {
+      if (perto(218, 291, 74)) return { tipo: 'leeshaLivre' };
+      if (perto(512, 410, 72)) return { tipo: 'rojerLivre' };
+    }
+    return null;
+  }
+
+  interagir(alvo) {
+    if (alvo.tipo === 'leesha') {
+      this.falar([
+        'Leesha: “Bruna morreu. Meu pai, Erny, está na Holy House com os outros feridos. Preciso dos preparados que deixei na horta.”',
+        'Ela aponta para os canteiros junto à antiga casa de ervas. A vila está segura durante o dia, mas será preciso reforçar as proteções antes da noite.',
+      ], () => {
+        this.fase = 'ervas';
+        this.objetivo.setText('Recolha os 3 preparados na horta');
+      });
+    } else if (alvo.tipo === 'erva') {
+      alvo.item.coletado = true;
+      this.ervasColetadas += 1;
+      som(this, 'runa');
+      this.mostrarAviso(`Preparados recolhidos · ${this.ervasColetadas}/3`);
+      if (this.ervasColetadas === 3) {
+        this.fase = 'entrega';
+        this.objetivo.setText('Leve os preparados para Leesha na Holy House');
+      }
+    } else if (alvo.tipo === 'entrega') {
+      this.falar([
+        'Leesha recebe as ervas e começa a separar doses para os feridos.',
+        'Leesha: “Erny precisa de mim aqui. Rojer conhece os moradores; ajude-o a conferir as proteções da vila.”',
+      ], () => {
+        this.fase = 'marcos';
+        this.glifosMarcos.forEach((glifo) => glifo.setAlpha(0.76));
+        this.objetivo.setText('Verifique os 3 marcos de proteção da clareira');
+      });
+    } else if (alvo.tipo === 'marco') {
+      alvo.item.reparado = true;
+      this.marcosReparados += 1;
+      const indice = this.marcos.indexOf(alvo.item);
+      this.glifosMarcos[indice].setAlpha(1).setDisplaySize(31, 31);
+      som(this, 'runa');
+      this.mostrarAviso(`Marco de proteção reforçado · ${this.marcosReparados}/3`);
+      if (this.marcosReparados === this.marcos.length) {
+        this.fase = 'rojer';
+        this.objetivo.setText('Fale com Rojer perto do poço');
+      }
+    } else if (alvo.tipo === 'rojer') {
+      this.falar([
+        'Rojer: “A música pode avisar quando eles se aproximarem. Não segura um círculo sozinha, mas nos compra alguns instantes.”',
+        'Com os marcos verificados e Leesha atendendo os feridos, a comunidade começa a preparar a defesa para a próxima noite.',
+      ], () => {
+        this.fase = 'livre';
+        this.objetivo.setText('Enfermaria abastecida · Proteções reforçadas');
+      });
+    } else if (alvo.tipo === 'leeshaLivre') {
+      this.falar(['Leesha trabalha na Holy House ao lado dos sobreviventes. “Erny está estável por enquanto. Obrigada por trazer os preparados.”']);
+    } else if (alvo.tipo === 'rojerLivre') {
+      this.falar(['Rojer observa a estrada e mantém o instrumento à mão. “Se eu ouvir alguma coisa, vou avisar.”']);
+    }
+    this.atualizarPrompt();
+  }
+
+  mostrarAviso(mensagem, duracao = 1500) {
+    this.aviso.setText(mensagem).setVisible(true);
+    this.avisoAte = this.time.now + duracao;
+  }
+
+  atualizarPrompt() {
+    if (this.dialogo) return;
+    const alvo = this.proximaInteracao();
+    const dicas = {
+      chegada: 'Encontre Leesha diante da Holy House',
+      ervas: `Horta · preparados ${this.ervasColetadas}/3`,
+      entrega: 'Leve os preparados para a Holy House',
+      marcos: `Marcos de proteção · ${this.marcosReparados}/3`,
+      rojer: 'Rojer está perto do poço',
+      livre: 'Explore a clareira · Esc · Menu',
+    };
+    if (alvo?.tipo === 'leesha') this.prompt.setText('E · Falar com Leesha');
+    else if (alvo?.tipo === 'erva') this.prompt.setText('E · Recolher os preparados');
+    else if (alvo?.tipo === 'entrega') this.prompt.setText('E · Entregar os preparados');
+    else if (alvo?.tipo === 'marco') this.prompt.setText('E · Reforçar o marco de proteção');
+    else if (alvo?.tipo === 'rojer') this.prompt.setText('E · Falar com Rojer');
+    else if (alvo?.tipo === 'leeshaLivre') this.prompt.setText('E · Falar com Leesha');
+    else if (alvo?.tipo === 'rojerLivre') this.prompt.setText('E · Falar com Rojer');
+    else this.prompt.setText(`WASD / Setas · mover   ${dicas[this.fase] ?? 'Explore a clareira'}`);
+  }
+
+  desenharMarcadores() {
+    const g = this.marcadores;
+    g.clear();
+    if (this.fase === 'ervas') this.pacotesErvas.filter((erva) => !erva.coletado).forEach((erva) => {
+      g.lineStyle(2, 0x91e7b4, 0.8).strokeCircle(erva.x, erva.y, 18);
+      g.fillStyle(0x82d393, 0.95).fillEllipse(erva.x, erva.y + 5, 8, 16);
+      g.lineStyle(2, 0xb8f3ba, 0.9).lineBetween(erva.x, erva.y + 9, erva.x, erva.y - 8);
+      g.lineBetween(erva.x, erva.y - 2, erva.x - 7, erva.y - 8);
+      g.lineBetween(erva.x, erva.y + 2, erva.x + 7, erva.y - 5);
+    });
+    if (this.fase === 'marcos') this.marcos.filter((marco) => !marco.reparado).forEach((marco) => {
+      g.lineStyle(2, 0x74e4f5, 0.68).strokeCircle(marco.x, marco.y, 26);
+      g.fillStyle(0x74e4f5, 0.18).fillCircle(marco.x, marco.y, 20);
+    });
+  }
+
+  desenharAtores() {
+    this.desenharMarcadores();
+    this.atores.clear();
+    figura(this.atores, 218, 291, 0x556348, 0xa4d19a);
+    this.atores.fillStyle(0x90734d).fillRoundedRect(199, 317, 13, 11, 2);
+    figura(this.atores, 512, 410, 0x633d3c, 0xd1ad72);
+    this.atores.lineStyle(3, 0xd6bd89).lineBetween(520, 416, 532, 393);
+    this.atores.lineStyle(2, 0xe3d4ae).lineBetween(523, 411, 534, 391);
+    figura(this.atores, 350, 363, 0x69604d, 0x9fbb91);
+    figura(this.atores, 606, 337, 0x56515a, 0xbaa47a);
+    this.spriteArlen.setPosition(this.player.x, this.player.y);
+    if (this.andando) {
+      this.spriteArlen.play(`arlen-protegido-caminha-${this.facing}`, true);
+    } else {
+      this.spriteArlen.anims.stop();
+      this.spriteArlen.setFrame({ baixo: 0, esquerda: 7, direita: 14, cima: 21 }[this.facing]);
+    }
+  }
+
+  update(_, delta) {
+    const dt = Math.min(delta / 1000, 0.04);
+    if (!this.dialogo) {
+      const k = this.teclasMovimento;
+      let dx = Number(k.D.isDown || k.RIGHT.isDown) - Number(k.A.isDown || k.LEFT.isDown);
+      let dy = Number(k.S.isDown || k.DOWN.isDown) - Number(k.W.isDown || k.UP.isDown);
+      if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+      this.andando = Boolean(dx || dy);
+      if (this.andando) {
+        this.facing = Math.abs(dx) > Math.abs(dy)
+          ? (dx < 0 ? 'esquerda' : 'direita') : (dy < 0 ? 'cima' : 'baixo');
+        const velocidade = 176 * dt;
+        const xNovo = Phaser.Math.Clamp(this.player.x + dx * velocidade, 30, 870);
+        const yNovo = Phaser.Math.Clamp(this.player.y + dy * velocidade, 126, 574);
+        if (!this.obstaculos.some((r) => xNovo > r.x - 12 && xNovo < r.x + r.w + 12 && this.player.y > r.y - 8 && this.player.y < r.y + r.h + 8)) {
+          this.player.x = xNovo;
+        }
+        if (!this.obstaculos.some((r) => this.player.x > r.x - 12 && this.player.x < r.x + r.w + 12 && yNovo > r.y - 8 && yNovo < r.y + r.h + 8)) {
+          this.player.y = yNovo;
+        }
+      }
+    } else this.andando = false;
+    this.desenharAtores();
+    this.atualizarPrompt();
+    if (this.aviso.visible && this.time.now > (this.avisoAte ?? 0)) this.aviso.setVisible(false);
+  }
+}
+
 const FormacaoMiln = criarCenaFormacaoMiln(Tela, { texto, titulo, painel, som, avancar });
+
+const ClareiraIsometrica = criarCenaClareiraIsometrica(Tela, { texto, titulo, painel, som, registrarAnimacoesArlenProtegido });
 
 export function iniciarJogo(parent) {
   return new Phaser.Game({
@@ -1274,6 +2089,6 @@ export function iniciarJogo(parent) {
     height: ALTURA,
     backgroundColor: '#09111c',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [Menu, Narrativa, Estrada, FormacaoMiln, Conclusao, Krasia, Anoch],
+    scene: [Menu, Narrativa, Estrada, FormacaoMiln, Conclusao, Krasia, Anoch, ResgateEstrada, CutterHollow, ClareiraIsometrica],
   });
 }
