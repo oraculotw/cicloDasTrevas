@@ -1,29 +1,34 @@
 import * as Phaser from 'phaser/dist/phaser.esm.js';
-import { criarCenaFormacaoMiln } from './formacao-miln.js';
 import {
   criarAprendiz, passoAprendiz, LARGURA, ALTURA,
   OBSTACULOS, MURALHAS, ZONA_FORTE, RAIO_PROTECAO,
 } from './regras/aprendiz.js';
-
+import { avaliarWardsAnoch } from './puzzle-anoch.js';
+import { criarCenaFormacaoMiln } from './formacao-miln.js';
 import { criarCenaClareiraIsometrica } from './clareira-isometrica.js';
+import { criarCenaJardir } from './jardir-campanha.js';
 
 const FUNDO = new URL('../imagens/fundo_abertura_runas.png', import.meta.url).href;
 const ARLEN = new URL('../imagens/arlen.jpeg', import.meta.url).href;
 const FUNDO_ANOCH = new URL('../imagens/anoch-ruinas.png', import.meta.url).href;
-const MANETA_SPRITE = new URL('../imagens/maneta1.png', import.meta.url).href;
+const MANETA_SPRITESHEET = new URL('../imagens/maneta-spritesheet.png', import.meta.url).href;
 const ESTRADA_MILN = new URL('../imagens/estrada-miln.png', import.meta.url).href;
 const GUARDA_ESTACA = new URL('../imagens/guardas-estaca.png', import.meta.url).href;
+const WARD_FORBIDDANCE = new URL('../imagens/wards/sprites/forbiddance-ward.png', import.meta.url).href;
+const WARD_DEFENSE_KEY = new URL('../imagens/wards/sprites/defense-key-ward.png', import.meta.url).href;
+const WARD_SILENCE = new URL('../imagens/wards/sprites/silence-ward.png', import.meta.url).href;
 const ARLEN_ESTRADA_SPRITESHEET = new URL('../imagens/arlen-estrada-spritesheet.png', import.meta.url).href;
+const ARLEN_PROTEGIDO_SPRITESHEET = new URL('../imagens/arlen-protegido-spritesheet.png', import.meta.url).href;
+const FUNDO_CUTTER_HOLLOW = new URL('../imagens/cutters-hollow-dawn.png', import.meta.url).href;
+const LEESHA_CUTTER_SPRITESHEET = new URL('../imagens/leesha-spritesheet.png', import.meta.url).href;
+const ROJER_CUTTER_SPRITESHEET = new URL('../imagens/rojer-spritesheet.png', import.meta.url).href;
+const MORADOR_FERIDO_SPRITESHEET = new URL('../imagens/cutter-morador-ferido.png', import.meta.url).href;
+const TRABALHADOR_CUTTER_SPRITESHEET = new URL('../imagens/cutter-trabalhador.png', import.meta.url).href;
 const RAGEN_ESTRADA = new URL('../imagens/ragen-estrada.png', import.meta.url).href;
 const CUTSCENE_NOITE = new URL('../imagens/cutscene-noite.png', import.meta.url).href;
 const CUTSCENE_TIBBET = new URL('../imagens/cutscene-tibbet.png', import.meta.url).href;
 const CUTSCENE_TRAGEDIA = new URL('../imagens/cutscene-tragedia.png', import.meta.url).href;
 const CUTSCENE_ANOCH = new URL('../imagens/cutscene-anoch.png', import.meta.url).href;
-const WARD_FORBIDDANCE = new URL('../imagens/wards/sprites/forbiddance-ward.png', import.meta.url).href;
-const WARD_DEFENSE_KEY = new URL('../imagens/wards/sprites/defense-key-ward.png', import.meta.url).href;
-const WARD_SILENCE = new URL('../imagens/wards/sprites/silence-ward.png', import.meta.url).href;
-const ARLEN_PROTEGIDO_SPRITESHEET = new URL('../imagens/arlen-protegido-spritesheet.png', import.meta.url).href;
-const FUNDO_CUTTER_HOLLOW = new URL('../imagens/cutters-hollow-dawn.png', import.meta.url).href;
 const PASSO = 1000 / 60;
 const ANOCH_LARGURA = 1900;
 const ANOCH_ALTURA = 1400;
@@ -31,9 +36,31 @@ const AZUL = '#84e8fa';
 const GELO = '#ebf5ff';
 const CINZA = '#accee2';
 const OURO = '#f1cb87';
+const VIDA_PROTEGIDO = 100;
+const VIDA_ONE_ARM_ANOCH = VIDA_PROTEGIDO * 2;
 
 function sobrepoeRetangulos(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function registrarAnimacoesCutter(cena) {
+  const direcoes = [['baixo', 0], ['direita', 4], ['cima', 8], ['esquerda', 12]];
+  const personagens = [
+    ['leesha', 'cutter-leesha', 'leesha-spritesheet', 'andar'],
+    ['rojer', 'cutter-rojer', 'rojer-spritesheet', 'andar'],
+    ['ferido', 'cutter-ferido', 'cutter-morador-ferido', 'respirar'],
+    ['trabalhador', 'cutter-trabalhador', 'cutter-trabalhador', 'reparar'],
+  ];
+  personagens.forEach(([, prefixo, textura, acao]) => direcoes.forEach(([direcao, inicio]) => {
+    const chave = `${prefixo}-${acao}-${direcao}`;
+    if (cena.anims.exists(chave)) return;
+    const quadros = cena.anims.generateFrameNumbers(textura,
+      { start: inicio, end: inicio + 3 });
+    const sequencia = acao === 'respirar'
+      ? [quadros[0], quadros[2]].flatMap((quadro) => Array.from({ length: 15 }, () => ({ ...quadro })))
+      : quadros.flatMap((quadro) => Array.from({ length: 5 }, () => ({ ...quadro })));
+    cena.anims.create({ key: chave, frames: sequencia, frameRate: 30, repeat: -1 });
+  }));
 }
 
 function pontoDentroDoPoligono(ponto, vertices) {
@@ -188,7 +215,7 @@ class Menu extends Tela {
     if (new URLSearchParams(window.location.search).get('cena') === 'clareira-isometrica'
       && !this.registry.get('atalhoClareiraVisitado')) {
       this.registry.set('atalhoClareiraVisitado', true);
-      this.scene.start('clareira-isometrica');
+      this.scene.start('clareira-isometrica', { previsualizacaoCombate: true });
       return;
     }
     this.etapa = 'abertura';
@@ -586,6 +613,12 @@ const FRENTE_PORTAO_ANOCH = {
   h: 185,
 };
 
+const SELOS_PORTAO_ANOCH = [
+  { x: 1600, y: 180, runa: 'forbiddance', nome: 'Forbiddance', textura: 'ward-forbiddance' },
+  { x: 1655, y: 180, runa: 'defense-key', nome: 'Defense Key', textura: 'ward-defense-key' },
+  { x: 1710, y: 180, runa: 'silence', nome: 'Silence', textura: 'ward-silence' },
+];
+
 function desenharAtmosferaAnoch(g) {
   g.fillStyle(0x111b29, 0.07).fillRect(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
 }
@@ -603,6 +636,53 @@ function registrarAnimacoesArlen(cena) {
           start: inicio, end: inicio + 3,
         }),
         frameRate: 10,
+        repeat: -1,
+      });
+    }
+  }
+}
+
+function registrarAnimacoesArlenProtegido(cena) {
+  const framesA30Fps = (inicio, fim, fpsOriginal) => {
+    const retencao = Math.max(1, Math.round(30 / fpsOriginal));
+    return cena.anims.generateFrameNumbers('arlen-protegido', { start: inicio, end: fim })
+      .flatMap(quadro => Array.from({ length: retencao }, () => ({ ...quadro })));
+  };
+  const direcoes = [
+    ['baixo', 0], ['esquerda', 7], ['direita', 14], ['cima', 21],
+  ];
+  for (const [direcao, inicio] of direcoes) {
+    const animacoes = [
+      [`arlen-protegido-caminha-${direcao}`, inicio + 1, inicio + 2, 8, -1],
+      [`arlen-protegido-soco-${direcao}`, inicio + 3, inicio + 4, 13, 0],
+      [`arlen-protegido-chute-${direcao}`, inicio + 5, inicio + 6, 13, 0],
+    ];
+    for (const [key, start, end, fpsOriginal, repeat] of animacoes) {
+      if (!cena.anims.exists(key)) {
+        cena.anims.create({
+          key,
+          frames: framesA30Fps(start, end, fpsOriginal),
+          frameRate: 30,
+          repeat,
+        });
+      }
+    }
+  }
+}
+
+function registrarAnimacoesOneArm(cena) {
+  const ciclos = [
+    ['maneta-aproxima', 7],
+    ['maneta-prepara', 4],
+    ['maneta-investe', 11],
+    ['maneta-recupera', 6],
+  ];
+  for (const [chave, velocidade] of ciclos) {
+    if (!cena.anims.exists(chave)) {
+      cena.anims.create({
+        key: chave,
+        frames: cena.anims.generateFrameNumbers('maneta-spritesheet', { start: 0, end: 3 }),
+        frameRate: velocidade,
         repeat: -1,
       });
     }
@@ -630,6 +710,23 @@ function desenharPortaoKrasia(g) {
   g.fillStyle(0x6c5a43, 0.72).fillRect(145, 445, 205, 34).fillRect(550, 445, 205, 34);
   g.fillStyle(0x191719, 0.65).fillEllipse(448, 325, 105, 48);
   g.fillStyle(0x857052, 0.38).fillEllipse(448, 325, 78, 34);
+  // Portão lateral do Labirinto, ponto de entrada da cutscene de One Arm.
+  g.fillStyle(0x201b1c).fillRect(782, 292, 28, 102);
+  g.fillStyle(0x967b54).fillRect(777, 286, 8, 114).fillRect(807, 286, 8, 114);
+  for (let y = 300; y < 390; y += 18) {
+    g.lineStyle(3, 0xb79a68, 0.8).lineBetween(785, y, 805, y + 5);
+  }
+}
+
+function desenharEscombrosPortaoLateral(g) {
+  g.fillStyle(0x292427, 0.95).fillRect(778, 326, 38, 54);
+  [[782, 370, 18, 11], [801, 359, 22, 15], [791, 383, 25, 9], [812, 375, 13, 10]]
+    .forEach(([x, y, w, h], i) => {
+      g.fillStyle(i % 2 ? 0x756149 : 0x544537).fillRect(x, y, w, h);
+      g.lineStyle(1, 0xb19461, 0.55).strokeRect(x, y, w, h);
+    });
+  g.lineStyle(3, 0x9c8155, 0.82).lineBetween(783, 303, 804, 332)
+    .lineBetween(806, 306, 784, 337);
 }
 
 function desenharDesertoKrasia(g) {
@@ -648,13 +745,53 @@ function desenharDesertoKrasia(g) {
   }
 }
 
+function desenharBazarKrasia(g) {
+  g.fillStyle(0x493b32).fillRect(0, 0, 900, 650);
+  g.fillGradientStyle(0x766047, 0x766047, 0x302a2a, 0x302a2a).fillRect(0, 0, 900, 650);
+  // Corredor comercial de lona e alvenaria, com o Labirinto ao fundo.
+  g.fillStyle(0x252126, 0.8).fillRect(0, 74, 900, 110);
+  g.fillStyle(0x796244).fillRect(45, 108, 210, 94).fillRect(330, 95, 235, 107).fillRect(650, 110, 205, 92);
+  g.fillStyle(0x493b32).fillRect(58, 121, 184, 81).fillRect(345, 108, 205, 94).fillRect(664, 123, 177, 79);
+  g.fillStyle(0x9a7447, 0.85).fillTriangle(34, 119, 150, 49, 268, 119);
+  g.fillStyle(0x72563c, 0.9).fillTriangle(318, 108, 448, 35, 578, 108);
+  g.fillStyle(0x9a7447, 0.85).fillTriangle(635, 121, 752, 52, 869, 121);
+  g.fillStyle(0x765b3e).fillRect(0, 276, 900, 18).fillRect(0, 496, 900, 16);
+  for (let i = 0; i < 18; i++) {
+    const x = 25 + i * 51;
+    g.fillStyle(i % 2 ? 0x92714a : 0x544535, 0.7).fillEllipse(x, 360 + (i % 3) * 34, 40, 15);
+  }
+  g.fillStyle(0x201b1c, 0.42).fillEllipse(455, 565, 690, 80);
+}
+
+function desenharAcampamentoProtegido(g) {
+  desenharDesertoKrasia(g);
+  // A fogueira ilumina o abrigo; as guardas nos marcos delimitam a proteção.
+  g.fillStyle(0x17171c, 0.6).fillEllipse(450, 342, 388, 210);
+  g.lineStyle(2, 0x72d9e9, 0.72).strokeCircle(450, 342, 170);
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * 2 * i) / 8;
+    const x = 450 + Math.cos(a) * 170;
+    const y = 342 + Math.sin(a) * 94;
+    g.fillStyle(0x786246).fillRoundedRect(x - 8, y - 17, 16, 34, 3);
+    g.lineStyle(2, 0x79e4f4, 0.9).strokeCircle(x, y - 4, 7);
+  }
+  g.fillStyle(0x37231c).fillEllipse(450, 342, 62, 30);
+  g.fillStyle(0xff9a43, 0.9).fillTriangle(450, 315, 435, 350, 465, 350);
+  g.fillStyle(0xffd27a, 0.95).fillTriangle(450, 327, 442, 350, 458, 350);
+  g.fillStyle(0xd0b37a, 0.8).fillRect(401, 381, 96, 8);
+}
+
 class Krasia extends Tela {
   constructor() {
     super('krasia');
   }
 
   preload() {
-    if (!this.textures.exists('maneta-boss')) this.load.image('maneta-boss', MANETA_SPRITE);
+    if (!this.textures.exists('maneta-spritesheet')) {
+      this.load.spritesheet('maneta-spritesheet', MANETA_SPRITESHEET, {
+        frameWidth: 623, frameHeight: 630,
+      });
+    }
     if (!this.textures.exists('arlen-andar')) {
       this.load.spritesheet('arlen-andar', ARLEN_ESTRADA_SPRITESHEET, {
         frameWidth: 320, frameHeight: 320,
@@ -663,50 +800,62 @@ class Krasia extends Tela {
   }
 
   create() {
-    this.rotular('Krasia · Defesa do portão contra One Arm');
+    this.rotular('Travessia do deserto · rumo a Krasia');
     registrarAnimacoesArlen(this);
-    this.arlen = { x: 432, y: 488, w: 30, h: 40 };
+    registrarAnimacoesOneArm(this);
+    this.arlen = { x: 80, y: 465, w: 30, h: 40 };
     this.direcaoArlen = 'cima';
     this.arlenAndando = false;
     this.vida = 100;
     this.invulneravelAte = 0;
     this.cooldownChefe = 0;
-    this.boss = { x: 450, y: 190, vida: 3, atordoadoAte: 0, visivel: true };
+    this.boss = {
+      x: 450, y: 190, vida: 6, vidaMax: 6, estado: 'aproxima', visivel: false,
+      proximoAtaque: 0, investidaAte: 0, recuperaAte: 0, jaAcertou: false,
+      vectorX: 0, vectorY: 0, alvoX: 0, alvoY: 0,
+      golpesAliados: 0, proximoGolpeAliado: 0, confinado: false,
+    };
+    this.portaoLateralRompido = false;
+    this.aliados = [
+      { nome: 'Jardir', x: 448, y: 151, cor: 0x8d5833, faixa: 0xe2c078, fase: 0, lanca: true },
+      { nome: 'Sharum', x: 383, y: 185, cor: 0x9a583c, faixa: 0xd4b679, fase: 1, lanca: true },
+      { nome: 'Sharum', x: 513, y: 185, cor: 0x7d4934, faixa: 0xd4b679, fase: 2, lanca: true },
+      { nome: 'Sharum', x: 342, y: 337, cor: 0x9a583c, faixa: 0xd4b679, fase: 3, lanca: true },
+      { nome: 'Sharum', x: 558, y: 337, cor: 0x7d4934, faixa: 0xd4b679, fase: 4, lanca: true },
+    ];
     this.espacos = [];
     this.fragmentos = [];
     this.coletados = 0;
-    this.fase = 'chefe';
+    this.fase = 'deserto';
+    this.etapaDeserto = 1;
+    this.acampamentoInspecionado = false;
     this.teclasMovimento = this.input.keyboard.addKeys('A,D,W,S,LEFT,RIGHT,UP,DOWN');
 
     this.fundoKrasia = this.add.graphics().setDepth(0);
-    desenharPortaoKrasia(this.fundoKrasia);
+    desenharDesertoKrasia(this.fundoKrasia);
+    this.ambienteNoturno = this.add.graphics().setDepth(2).setVisible(false);
+    this.ambienteNoturno.fillStyle(0x071326, 0.56).fillRect(0, 0, LARGURA, ALTURA);
+    this.ambienteNoturno.fillStyle(0xc7e4f5, 0.76).fillCircle(785, 102, 19);
+    this.ambienteNoturno.fillStyle(0xe4f2ff, 0.11).fillCircle(785, 102, 40);
+    for (let indice = 0; indice < 26; indice += 1) {
+      const x = (indice * 157 + 31) % LARGURA;
+      const y = 42 + ((indice * 83 + 19) % 230);
+      this.ambienteNoturno.fillStyle(0xd4ecfb, indice % 3 === 0 ? 0.7 : 0.35)
+        .fillCircle(x, y, indice % 4 === 0 ? 2 : 1);
+    }
     this.figuras = this.add.graphics().setDepth(3);
-    figura(this.figuras, 448, 151, 0x8d5833, 0xe2c078);
-    texto(this, 448, 178, 'Jardir', { color: OURO, fontSize: '13px' }).setOrigin(0.5, 0).setDepth(4);
-    [[383, 185], [513, 185], [342, 337], [558, 337]].forEach(([x, y], i) => {
-      figura(this.figuras, x, y, i % 2 ? 0x9a583c : 0x7d4934, 0xd4b679);
-      this.figuras.lineStyle(3, 0xc6a777).lineBetween(x + 12, y + 11, x + 20, y - 22);
-    });
-    figura(this.figuras, 150, 518, 0x5a5145, 0xd4b679);
-    texto(this, 150, 545, 'Abban', { color: OURO, fontSize: '13px' }).setOrigin(0.5, 0).setDepth(4);
+    this.nomeAbban = texto(this, 150, 372, 'Abban', { color: OURO, fontSize: '13px' }).setOrigin(0.5, 0).setDepth(4).setVisible(false);
+    this.nomeJardir = texto(this, 448, 178, 'Jardir', { color: OURO, fontSize: '13px' }).setOrigin(0.5, 0).setDepth(4).setVisible(false);
+    this.configurarFiguras();
+    this.aliadosGraf = this.add.graphics().setDepth(5.15).setVisible(false);
     this.atores = this.add.graphics().setDepth(5);
-    this.spriteOneArm = this.add.image(this.boss.x, this.boss.y + 18, 'maneta-boss')
-      .setDisplaySize(245, 210).setDepth(5.3);
-    this.tweens.add({
-      targets: this.spriteOneArm,
-      scaleX: { from: 1, to: 1.045 },
-      scaleY: { from: 1, to: 0.985 },
-      angle: { from: -1.5, to: 1.5 },
-      duration: 260,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.inOut',
-    });
+    this.spriteOneArm = this.add.sprite(this.boss.x, this.boss.y + 18, 'maneta-spritesheet')
+      .setDisplaySize(124, 124).setFrame(0).setDepth(5.3);
     this.spriteArlen = this.add.sprite(0, 0, 'arlen-andar')
       .setDisplaySize(90, 68).setFrame(19).setDepth(5.5);
 
     painel(this, 16, 12, 868, 48).setDepth(20);
-    titulo(this, 31, 24, 'Ato II · Krasia: a queda do portão', { fontSize: '21px' }).setDepth(21);
+    titulo(this, 31, 24, 'Ato II · A jornada até Krasia', { fontSize: '21px' }).setDepth(21);
     this.status = texto(this, 615, 27, '', { color: OURO, fontSize: '15px' }).setDepth(21);
     this.prompt = texto(this, 450, 566, '', {
       color: AZUL, backgroundColor: '#0a1726', padding: { x: 10, y: 6 },
@@ -714,14 +863,17 @@ class Krasia extends Tela {
     this.aviso = texto(this, 450, 75, '', {
       color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
     }).setOrigin(0.5, 0).setDepth(22);
+    this.cortinaTransicao = this.add.rectangle(450, 325, 900, 650, 0x000000)
+      .setAlpha(0).setDepth(50).setScrollFactor(0).setVisible(false);
     this.vidaHud = texto(this, 20, 612, '', { color: GELO, fontSize: '14px' }).setDepth(21);
     texto(this, 880, 612, 'WASD/Setas · mover   Espaço · estaca   E · interagir   R · reiniciar', {
       color: CINZA, fontSize: '12px',
     }).setOrigin(1, 0).setDepth(21);
     this.teclado((codigo) => {
       if (codigo === 'Escape') this.scene.start('menu');
+      if (this.fase === 'cenaEntrada' && avancar(codigo)) this.pularEntradaOneArm();
       if (codigo === 'Space' && this.fase === 'chefe' && this.espacos.length < 3) this.plantarEstaca();
-      if (codigo === 'KeyE') this.interagirAbban();
+      if (codigo === 'KeyE') this.interagir();
       if (codigo === 'KeyR' && this.vida <= 0) this.scene.restart();
     });
     this.indicadorSom();
@@ -729,37 +881,297 @@ class Krasia extends Tela {
     this.renderizar();
   }
 
+  configurarFiguras() {
+    this.figuras.clear();
+    this.ambienteNoturno.setVisible(this.fase === 'cenaEntrada' || this.fase === 'chefe');
+    this.nomeAbban.setVisible(false);
+    this.nomeJardir.setVisible(false);
+    this.fogueira = null;
+    if (this.fase === 'deserto') {
+      if (this.etapaDeserto === 1) {
+        this.fundoKrasia.clear();
+        desenharAcampamentoProtegido(this.fundoKrasia);
+      } else {
+        this.fundoKrasia.clear();
+        desenharDesertoKrasia(this.fundoKrasia);
+      }
+    } else if (['abban', 'falaAbban', 'caminhoJardir'].includes(this.fase)) {
+      this.fundoKrasia.clear();
+      desenharBazarKrasia(this.fundoKrasia);
+      figura(this.figuras, 150, 345, 0x5a5145, 0xd4b679);
+      this.nomeAbban.setPosition(150, 372).setVisible(true);
+    } else if (this.fase === 'jardir') {
+      this.fundoKrasia.clear();
+      desenharPortaoKrasia(this.fundoKrasia);
+      figura(this.figuras, 448, 151, 0x8d5833, 0xe2c078);
+      this.nomeJardir.setVisible(true);
+      [[383, 185], [513, 185], [342, 337], [558, 337]].forEach(([x, y], i) => {
+        figura(this.figuras, x, y, i % 2 ? 0x9a583c : 0x7d4934, 0xd4b679);
+        this.figuras.lineStyle(3, 0xc6a777).lineBetween(x + 12, y + 11, x + 20, y - 22);
+      });
+    } else if (this.fase === 'cenaEntrada' || this.fase === 'chefe') {
+      this.fundoKrasia.clear();
+      desenharPortaoKrasia(this.fundoKrasia);
+      if (this.portaoLateralRompido) desenharEscombrosPortaoLateral(this.figuras);
+      this.nomeJardir.setVisible(false);
+    } else if (this.fase === 'retorno' || this.fase === 'falaRetorno') {
+      this.fundoKrasia.clear();
+      desenharBazarKrasia(this.fundoKrasia);
+      figura(this.figuras, 150, 345, 0x5a5145, 0xd4b679);
+      this.nomeAbban.setPosition(150, 372).setVisible(true);
+    }
+  }
+
+  interagir() {
+    const centroX = this.arlen.x + this.arlen.w / 2;
+    const centroY = this.arlen.y + this.arlen.h / 2;
+    if (this.fase === 'deserto') {
+      if (this.etapaDeserto === 1 && Math.hypot(centroX - 450, centroY - 342) < 100) {
+        if (!this.acampamentoInspecionado) {
+          this.acampamentoInspecionado = true;
+          this.mostrarAviso('As guardas nos marcos fecham o perímetro. A fogueira só aquece o abrigo. E · descansar até o amanhecer.');
+        } else {
+          this.etapaDeserto = 2;
+          this.arlen = { x: 74, y: 465, w: 30, h: 40 };
+          this.configurarFiguras();
+          this.mostrarAviso('Ao amanhecer, Arlen retoma a estrada para Krasia. Siga para leste.');
+        }
+      }
+      return;
+    }
+    if ((this.fase === 'abban' || this.fase === 'falaAbban') &&
+        Math.hypot(centroX - 150, centroY - 345) < 95) {
+      if (this.fase === 'abban') {
+        this.fase = 'falaAbban';
+        this.dialogoAbbanInicial = [
+          'Abban: Um mensageiro de Miln no meu bazar. A estrada até Krasia não foi pequena.',
+          'Arlen: Procuro uma rota segura para Anoch Sun. Disseram que você conhece os caminhos do deserto.',
+          'Abban: Talvez possamos negociar. Primeiro, encontre Jardir no Labirinto. Ele quer conhecer o recém-chegado.',
+        ];
+        this.indiceDialogoAbban = 0;
+        this.mostrarAviso(this.dialogoAbbanInicial[this.indiceDialogoAbban], 7000);
+      } else {
+        this.indiceDialogoAbban += 1;
+        if (this.indiceDialogoAbban >= this.dialogoAbbanInicial.length) {
+          this.fase = 'caminhoJardir';
+          this.mostrarAviso('Abban indica o acesso pelo lado leste do Bazar. Atravesse o mercado para chegar ao Labirinto.');
+        } else this.mostrarAviso(this.dialogoAbbanInicial[this.indiceDialogoAbban], 7000);
+      }
+      return;
+    }
+    if (this.fase === 'retorno' && Math.hypot(centroX - 150, centroY - 345) < 95) {
+      this.fase = 'falaRetorno';
+      this.dialogoRetornoAbban = [
+        'Abban: Você voltou das ruínas. Trouxe os fragmentos que combinamos?',
+        'Arlen: Trouxe. Agora preciso da rota que prometeu para Anoch Sun.',
+        'Abban: O acordo está cumprido. Esta é a rota. Siga as marcas até o monólito e a garganta.',
+      ];
+      this.indiceDialogoRetornoAbban = 0;
+      this.mostrarAviso(this.dialogoRetornoAbban[this.indiceDialogoRetornoAbban], 7000);
+      return;
+    }
+    if (this.fase === 'falaRetorno' && Math.hypot(centroX - 150, centroY - 345) < 95) {
+      this.indiceDialogoRetornoAbban += 1;
+      if (this.indiceDialogoRetornoAbban >= this.dialogoRetornoAbban.length) {
+        this.scene.start('anoch', { mapaAnoch: true });
+      } else this.mostrarAviso(this.dialogoRetornoAbban[this.indiceDialogoRetornoAbban], 7000);
+      return;
+    }
+    if (this.fase === 'jardir' && Math.hypot(centroX - 448, centroY - 151) < 100) {
+      this.fase = 'falaJardir';
+      this.mostrarAviso('Jardir: Quero ver se o mensageiro de Miln sabe lutar. Entre no Labirinto e prove seu valor.');
+      return;
+    }
+    if (this.fase === 'falaJardir' && Math.hypot(centroX - 448, centroY - 151) < 100) {
+      this.iniciarEntradaOneArm();
+      return;
+    }
+    if (this.fase === 'chefe' && Math.hypot(centroX - 150, centroY - 518) < 95) {
+      this.mostrarAviso('Abban: Ajude Jardir a conter o Terraíta. Depois falaremos sobre a rota perdida no deserto.');
+    }
+  }
+
+  transicionarParaJardir() {
+    this.fase = 'transicaoJardir';
+    this.arlenAndando = false;
+    this.cortinaTransicao.setAlpha(0).setVisible(true);
+    this.tweens.add({
+      targets: this.cortinaTransicao,
+      alpha: 1,
+      duration: 300,
+      ease: 'Sine.inOut',
+      onComplete: () => {
+        this.fase = 'jardir';
+        this.arlen = { x: 105, y: 490, w: 30, h: 40 };
+        this.configurarFiguras();
+        this.rotular('Krasia · encontro com Jardir no Labirinto');
+        this.mostrarAviso('Arlen chega ao Labirinto. Atravesse o pátio e aproxime-se de Jardir.');
+        this.tweens.add({
+          targets: this.cortinaTransicao,
+          alpha: 0,
+          duration: 400,
+          ease: 'Sine.inOut',
+          onComplete: () => this.cortinaTransicao.setVisible(false),
+        });
+      },
+    });
+  }
+
   plantarEstaca() {
     this.espacos.push({ x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2, ativada: false });
     som(this, 'runa');
   }
 
-  interagirAbban() {
-    if (Math.hypot(this.arlen.x - 150, this.arlen.y - 518) > 95) return;
-    if (this.fase === 'chefe') {
-      this.mostrarAviso('Abban: Ajude Jardir a conter o Terraíta. Depois falaremos sobre a rota perdida no deserto.');
-    } else if (this.fase === 'saque') {
-      this.mostrarAviso('Abban: Procure fragmentos rúnicos nas ruínas e volte ao Bazar.');
-    } else if (this.fase === 'retorno') {
-      this.mostrarAviso('Abban aceita os fragmentos e entrega a rota para Anoch Sun.');
-      this.scene.start('anoch');
+  iniciarEntradaOneArm() {
+    this.fase = 'cenaEntrada';
+    this.cenaEntradaInicio = this.time.now;
+    this.entradaPortaoAberta = false;
+    this.portaoLateralRompido = false;
+    this.boss.visivel = false;
+    this.boss.x = 820;
+    this.boss.y = 340;
+    this.boss.estado = 'investe';
+    this.boss.vida = this.boss.vidaMax;
+    this.boss.golpesAliados = 0;
+    this.boss.confinado = false;
+    this.boss.proximoGolpeAliado = this.time.now + 1600;
+    this.espacos = [];
+    this.arlen = { x: 432, y: 488, w: 30, h: 40 };
+    this.aliadosGraf.setVisible(true);
+    this.configurarFiguras();
+    this.rotular('Krasia · ruptura do portão lateral');
+    this.mostrarAviso('Um impacto sacode o Labirinto. Jardir e os Sharum se voltam para o portão lateral.');
+  }
+
+  pularEntradaOneArm() {
+    if (this.fase !== 'cenaEntrada') return;
+    this.portaoLateralRompido = true;
+    this.boss.visivel = true;
+    this.boss.x = 635;
+    this.boss.y = 340;
+    this.boss.estado = 'aproxima';
+    this.boss.proximoAtaque = this.time.now + 1800;
+    this.entradaPortaoAberta = true;
+    this.fase = 'chefe';
+    this.configurarFiguras();
+    this.mostrarAviso('One Arm rompe a passagem! Jardir e os Sharum avançam para contê-lo. Plante estacas e sobreviva.');
+  }
+
+  atualizarEntradaOneArm(now) {
+    const decorrido = now - this.cenaEntradaInicio;
+    if (decorrido > 550 && !this.portaoLateralRompido) {
+      this.portaoLateralRompido = true;
+      this.cameras.main.shake(600, 0.025);
+      som(this, 'dano');
+      this.configurarFiguras();
+      this.mostrarAviso('O portão lateral cede. One Arm invade o Labirinto!');
+    }
+    if (decorrido > 850) {
+      this.boss.visivel = true;
+      this.boss.x = Math.max(635, 820 - (decorrido - 850) * 0.16);
+      this.spriteOneArm.play('maneta-investe', true);
+      this.spriteOneArm.setPosition(this.boss.x, this.boss.y + 18).setVisible(true);
+    }
+    if (decorrido > 2050) this.pularEntradaOneArm();
+  }
+
+  atualizarAliados(dt, now) {
+    if (this.fase !== 'chefe' || !this.boss.visivel) return;
+    const boss = this.boss;
+    const destinos = this.aliados.map((aliado, indice) => ({
+      x: Math.min(820, boss.x + 58 + (indice % 2) * 14),
+      y: Phaser.Math.Clamp(boss.y + (indice - 2) * 34, 170, 535),
+    }));
+    this.aliados.forEach((aliado, indice) => {
+      const destino = destinos[indice];
+      const dx = destino.x - aliado.x;
+      const dy = destino.y - aliado.y;
+      const distancia = Math.hypot(dx, dy) || 1;
+      if (distancia > 8) {
+        aliado.x += dx / distancia * Math.min(distancia, 145 * dt);
+        aliado.y += dy / distancia * Math.min(distancia, 145 * dt);
+      }
+    });
+    const reunidos = this.aliados.every((aliado, indice) =>
+      Math.hypot(aliado.x - destinos[indice].x, aliado.y - destinos[indice].y) < 24);
+    if (reunidos && boss.golpesAliados < 3 && now >= boss.proximoGolpeAliado) {
+      boss.vida = Math.max(0, boss.vida - 1);
+      boss.golpesAliados += 1;
+      boss.x = Math.max(170, boss.x - 110);
+      boss.y = Math.min(520, boss.y + 38);
+      boss.estado = 'atordoado';
+      boss.atordoadoAte = now + 460;
+      boss.proximoGolpeAliado = now + 1200;
+      this.cameras.main.shake(260, 0.012);
+      som(this, 'nucleo');
+      if (boss.golpesAliados === 3) {
+        boss.confinado = true;
+        this.mostrarAviso('Jardir e os Sharum empurram One Arm para o canto do pátio. Agora as estacas podem contê-lo.');
+      }
+      if (boss.vida <= 0) this.encerrarConfronto();
     }
   }
 
-  mostrarAviso(mensagem) {
+  desenharAliados(now) {
+    const g = this.aliadosGraf;
+    if (!g.visible) return;
+    g.clear();
+    this.aliados.forEach((aliado, indice) => {
+      const passo = Math.sin(now / 95 + aliado.fase) * 3;
+      const investe = this.fase === 'chefe' && this.boss.golpesAliados < 3 && now >= this.boss.proximoGolpeAliado - 170;
+      const deslocaX = investe ? 8 : 0;
+      figura(g, aliado.x + deslocaX, aliado.y + passo, aliado.cor, aliado.faixa);
+      g.lineStyle(3, 0xc7b17a, 0.9)
+        .lineBetween(aliado.x + deslocaX + 10, aliado.y + 18 + passo, aliado.x + deslocaX + 35, aliado.y + (investe ? 0 : 8) + passo);
+      g.fillStyle(0xd8c28d).fillTriangle(
+        aliado.x + deslocaX + 35, aliado.y + (investe ? 0 : 8) + passo - 3,
+        aliado.x + deslocaX + 35, aliado.y + (investe ? 0 : 8) + passo + 3,
+        aliado.x + deslocaX + 43, aliado.y + (investe ? 0 : 8) + passo,
+      );
+      if (aliado.nome === 'Jardir') {
+        this.nomeJardir.setPosition(aliado.x, aliado.y - 22).setVisible(this.fase === 'chefe');
+      }
+    });
+  }
+
+  mostrarAviso(mensagem, duracao = 3300) {
+    this.avisoTimer?.remove(false);
     this.aviso.setText(mensagem).setVisible(true);
-    this.time.delayedCall(3300, () => this.aviso?.setVisible(false));
+    this.avisoTimer = this.time.delayedCall(duracao, () => this.aviso?.setVisible(false));
   }
 
   update(_, delta) {
     if (this.vida <= 0) return;
     const dt = Math.min(delta, 50) / 1000;
+    if (this.fase === 'cenaEntrada') {
+      this.arlenAndando = false;
+      this.atualizarEntradaOneArm(this.time.now);
+      this.desenharAliados(this.time.now);
+      this.renderizar();
+      return;
+    }
+    if (this.fase === 'transicaoJardir') {
+      this.arlenAndando = false;
+      this.renderizar();
+      return;
+    }
     const teclas = this.teclasMovimento;
     let dx = Number(teclas.D.isDown || teclas.RIGHT.isDown) - Number(teclas.A.isDown || teclas.LEFT.isDown);
     let dy = Number(teclas.S.isDown || teclas.DOWN.isDown) - Number(teclas.W.isDown || teclas.UP.isDown);
     if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
     this.arlen.x = Phaser.Math.Clamp(this.arlen.x + dx * 185 * dt, 30, 840 - this.arlen.w);
     this.arlen.y = Phaser.Math.Clamp(this.arlen.y + dy * 185 * dt, 140, 585 - this.arlen.h);
+    if (this.fase === 'caminhoJardir' && this.arlen.x > 805) {
+      this.transicionarParaJardir();
+      return;
+    }
+    if (this.fase === 'deserto' && this.etapaDeserto === 2 && this.arlen.x > 805) {
+      this.fase = 'abban';
+      this.arlen = { x: 75, y: 475, w: 30, h: 40 };
+      this.configurarFiguras();
+      this.rotular('Krasia · chegada ao Bazar, procure Abban');
+      this.mostrarAviso('Após a travessia, Arlen chega ao Bazar de Krasia. Encontre Abban.');
+    }
     this.arlenAndando = Boolean(dx || dy);
     if (this.arlenAndando) {
       this.direcaoArlen = Math.abs(dx) > Math.abs(dy)
@@ -767,43 +1179,10 @@ class Krasia extends Tela {
     }
 
     if (this.fase === 'chefe' && this.boss.visivel) {
-      const now = this.time.now;
-      if (now >= this.boss.atordoadoAte) {
-        const alvoX = this.arlen.x + this.arlen.w / 2;
-        const alvoY = this.arlen.y + this.arlen.h / 2;
-        const distancia = Math.hypot(alvoX - this.boss.x, alvoY - this.boss.y);
-        if (now >= (this.boss.proximaInvestida ?? 0) && distancia > 86) {
-          this.boss.investidaAte = now + 300;
-          this.boss.proximaInvestida = now + 1750;
-          this.cameras.main.shake(150, 0.004);
-        }
-        if (distancia > 48) {
-          const velocidade = now < (this.boss.investidaAte ?? 0) ? 220 : 48;
-          this.boss.x += ((alvoX - this.boss.x) / distancia) * velocidade * dt;
-          this.boss.y += ((alvoY - this.boss.y) / distancia) * velocidade * dt;
-        }
-        for (const estaca of this.espacos) {
-          if (!estaca.ativada && Math.hypot(estaca.x - this.boss.x, estaca.y - this.boss.y) < 53) {
-            estaca.ativada = true;
-            this.boss.vida -= 1;
-            this.boss.atordoadoAte = now + 1050;
-            this.spriteOneArm.setTint(0x98efff);
-            this.time.delayedCall(320, () => this.spriteOneArm?.clearTint());
-            this.cameras.main.shake(260, 0.012);
-            som(this, 'nucleo');
-            if (this.boss.vida <= 0) this.encerrarConfronto();
-            break;
-          }
-        }
-        if (distancia < 56 && now >= this.cooldownChefe && now >= this.invulneravelAte) {
-          this.vida = Math.max(0, this.vida - 18);
-          this.invulneravelAte = now + 850;
-          this.cooldownChefe = now + 1100;
-          this.cameras.main.shake(220, 0.014);
-          som(this, 'dano');
-        }
-      }
-    } else if (this.fase === 'saque') {
+      this.atualizarAliados(dt, this.time.now);
+      if (this.fase === 'chefe') this.atualizarIAOneArm(dt, this.time.now);
+    }
+    else if (this.fase === 'saque') {
       this.fragmentos = this.fragmentos.filter((fragmento) => {
         if (Math.hypot(this.arlen.x + 15 - fragmento.x, this.arlen.y + 20 - fragmento.y) < 30) {
           this.coletados += 1;
@@ -814,10 +1193,9 @@ class Krasia extends Tela {
       });
       if (this.coletados >= 3) {
         this.fase = 'retorno';
-        this.fundoKrasia.clear();
-        desenharPortaoKrasia(this.fundoKrasia);
         this.figuras.setVisible(true);
         this.arlen = { x: 220, y: 490, w: 30, h: 40 };
+        this.configurarFiguras();
         this.rotular('Krasia · retorno ao Bazar para trocar os fragmentos pelo mapa');
         this.mostrarAviso('Fragmentos recolhidos. Volte a Abban para concluir o acordo.');
       }
@@ -825,9 +1203,117 @@ class Krasia extends Tela {
     this.renderizar();
   }
 
+  atualizarIAOneArm(dt, now) {
+    const boss = this.boss;
+    const alvoX = this.arlen.x + this.arlen.w / 2;
+    const alvoY = this.arlen.y + this.arlen.h / 2;
+    let dx = alvoX - boss.x;
+    let dy = alvoY - boss.y;
+    let distanciaJogador = Math.hypot(dx, dy) || 1;
+    const direciona = (x, y) => {
+      this.spriteOneArm.rotation = Phaser.Math.Angle.RotateTo(
+        this.spriteOneArm.rotation, Math.atan2(x, y), 5.5 * dt,
+      );
+    };
+
+    if (boss.estado === 'atordoado') {
+      if (now >= boss.atordoadoAte) {
+        boss.estado = 'aproxima';
+        boss.proximoAtaque = now + 550;
+      }
+    } else if (boss.estado === 'prepara') {
+      direciona(boss.alvoX - boss.x, boss.alvoY - boss.y);
+      if (now >= boss.investidaAte) {
+        const tx = boss.alvoX - boss.x;
+        const ty = boss.alvoY - boss.y;
+        const modulo = Math.hypot(tx, ty) || 1;
+        boss.vectorX = tx / modulo;
+        boss.vectorY = ty / modulo;
+        boss.estado = 'investe';
+        boss.investidaAte = now + 480;
+        boss.jaAcertou = false;
+        this.cameras.main.shake(170, 0.007);
+      }
+    } else if (boss.estado === 'investe') {
+      boss.x += boss.vectorX * 390 * dt;
+      boss.y += boss.vectorY * 390 * dt;
+      direciona(boss.vectorX, boss.vectorY);
+      if (!boss.jaAcertou && distanciaJogador < 62 && now >= this.invulneravelAte) {
+        boss.jaAcertou = true;
+        this.vida = Math.max(0, this.vida - 22);
+        this.invulneravelAte = now + 950;
+        const empurrao = Math.atan2(alvoY - boss.y, alvoX - boss.x);
+        this.arlen.x = Phaser.Math.Clamp(this.arlen.x + Math.cos(empurrao) * 50, 30, 810);
+        this.arlen.y = Phaser.Math.Clamp(this.arlen.y + Math.sin(empurrao) * 50, 140, 545);
+        this.cameras.main.shake(300, 0.018);
+        som(this, 'dano');
+      }
+      if (now >= boss.investidaAte || boss.x < 95 || boss.x > 805 || boss.y < 155 || boss.y > 535) {
+        boss.estado = 'recupera';
+        boss.recuperaAte = now + 560;
+        boss.x = Phaser.Math.Clamp(boss.x, 95, 805);
+        boss.y = Phaser.Math.Clamp(boss.y, 155, 535);
+      }
+    } else if (boss.estado === 'recupera') {
+      if (now >= boss.recuperaAte) boss.estado = 'aproxima';
+    } else {
+      const estacaAlvo = this.espacos
+        .filter((estaca) => !estaca.ativada)
+        .sort((a, b) => Math.hypot(a.x - boss.x, a.y - boss.y) - Math.hypot(b.x - boss.x, b.y - boss.y))[0];
+      const destinoX = estacaAlvo ? estacaAlvo.x : boss.confinado ? 170 : alvoX;
+      const destinoY = estacaAlvo ? estacaAlvo.y : boss.confinado ? 520 : alvoY;
+      dx = destinoX - boss.x;
+      dy = destinoY - boss.y;
+      const distanciaDestino = Math.hypot(dx, dy) || 1;
+      distanciaJogador = Math.hypot(alvoX - boss.x, alvoY - boss.y) || 1;
+      if (distanciaDestino > (estacaAlvo ? 30 : boss.confinado ? 28 : 72)) {
+        // As estacas atraem One Arm quando Arlen se afasta; sem elas, ele persegue o jogador.
+        const ux = dx / distanciaDestino;
+        const uy = dy / distanciaDestino;
+        const deriva = Math.sin(now / 350) * 0.22;
+        const vx = ux - uy * deriva;
+        const vy = uy + ux * deriva;
+        const modulo = Math.hypot(vx, vy) || 1;
+        boss.x += (vx / modulo) * 125 * dt;
+        boss.y += (vy / modulo) * 125 * dt;
+      }
+      direciona(dx, dy);
+      const pertoDaEstaca = estacaAlvo && Math.hypot(estacaAlvo.x - boss.x, estacaAlvo.y - boss.y) < 82;
+      if (distanciaJogador < 215 && !pertoDaEstaca && now >= boss.proximoAtaque) {
+        boss.estado = 'prepara';
+        boss.alvoX = alvoX;
+        boss.alvoY = alvoY;
+        boss.investidaAte = now + 470;
+        boss.proximoAtaque = now + 1250;
+        this.cameras.main.shake(120, 0.004);
+      }
+    }
+
+    boss.x = Phaser.Math.Clamp(boss.x, 95, 805);
+    boss.y = Phaser.Math.Clamp(boss.y, 155, 535);
+    distanciaJogador = Math.hypot(alvoX - boss.x, alvoY - boss.y);
+    if (boss.estado !== 'atordoado' && boss.estado !== 'prepara' && boss.estado !== 'investe') {
+      for (const estaca of this.espacos) {
+        if (!estaca.ativada && Math.hypot(estaca.x - boss.x, estaca.y - boss.y) < 66) {
+          estaca.ativada = true;
+          boss.vida -= 1;
+          boss.estado = 'atordoado';
+          boss.atordoadoAte = now + 1050;
+          this.spriteOneArm.setTint(0x98efff);
+          this.time.delayedCall(320, () => this.spriteOneArm?.clearTint());
+          this.cameras.main.shake(320, 0.016);
+          som(this, 'nucleo');
+          if (boss.vida <= 0) this.encerrarConfronto();
+          break;
+        }
+      }
+    }
+  }
+
   encerrarConfronto() {
     this.fase = 'saque';
     this.boss.visivel = false;
+    this.aliadosGraf.setVisible(false);
     this.fundoKrasia.clear();
     desenharDesertoKrasia(this.fundoKrasia);
     this.figuras.setVisible(false);
@@ -846,11 +1332,28 @@ class Krasia extends Tela {
       g.fillStyle(0xdbc48e).fillRect(estaca.x - 3, estaca.y - 9, 6, 18);
       g.fillStyle(estaca.ativada ? 0xffdf93 : 0x94efff).fillCircle(estaca.x, estaca.y - 8, 4);
     }
+    this.desenharAliados(this.time.now);
     if (this.boss.visivel) {
-      this.spriteOneArm.setPosition(this.boss.x, this.boss.y + 18)
-        .setVisible(this.time.now >= this.boss.atordoadoAte || Math.floor(this.time.now / 90) % 2 === 0);
+      const now = this.time.now;
+      const escala = this.boss.estado === 'prepara' ? 1.08
+        : this.boss.estado === 'investe' ? 1.1
+          : this.boss.estado === 'recupera' ? 0.94 : 1;
+      const tremor = this.boss.estado === 'prepara' ? Math.sin(now / 18) * 3
+        : this.boss.estado === 'investe' ? Math.sin(now / 12) * 5
+          : Math.sin(now / 170) * 1.5;
+      const animacao = this.boss.estado === 'prepara' ? 'maneta-prepara'
+        : this.boss.estado === 'investe' ? 'maneta-investe'
+          : this.boss.estado === 'recupera' || this.boss.estado === 'atordoado' ? 'maneta-recupera'
+            : 'maneta-aproxima';
+      this.spriteOneArm.play(animacao, true);
+      this.spriteOneArm.setPosition(this.boss.x + tremor, this.boss.y + 18 + Math.sin(now / 125) * 2)
+        .setDisplaySize(124 * escala, 124 * escala)
+        .setVisible(this.boss.estado !== 'atordoado' || Math.floor(now / 90) % 2 === 0);
+      if (this.boss.estado === 'prepara') {
+        g.lineStyle(4, 0xf07862, 0.55).lineBetween(this.boss.x, this.boss.y, this.boss.alvoX, this.boss.alvoY);
+      }
       g.fillStyle(0x24191a, 0.9).fillRect(this.boss.x - 32, this.boss.y - 54, 64, 6);
-      g.fillStyle(0xcf6854).fillRect(this.boss.x - 31, this.boss.y - 53, 62 * (this.boss.vida / 3), 4);
+      g.fillStyle(0xcf6854).fillRect(this.boss.x - 31, this.boss.y - 53, 62 * (this.boss.vida / this.boss.vidaMax), 4);
     } else this.spriteOneArm.setVisible(false);
     this.fragmentos.forEach(({ x, y }) => {
       g.fillStyle(0x75dcf1, 0.22).fillCircle(x, y, 17);
@@ -863,14 +1366,36 @@ class Krasia extends Tela {
     }
     this.spriteArlen.setPosition(this.arlen.x + 15, this.arlen.y + 31)
       .setVisible(this.time.now >= this.invulneravelAte || Math.floor(this.time.now / 90) % 2 === 0);
-    this.status.setText(this.fase === 'chefe' ? `One Arm · ${this.boss.vida}/3 guardas` : `Fragmentos · ${this.coletados}/3`);
+    this.status.setText(this.fase === 'chefe' || this.fase === 'cenaEntrada' ? `One Arm · ${this.boss.vida}/${this.boss.vidaMax}`
+      : this.fase === 'saque' ? `Fragmentos · ${this.coletados}/3`
+        : this.fase === 'deserto' ? (this.etapaDeserto === 1 ? 'Rumo ao acampamento protegido' : 'Amanhecer · siga para leste')
+          : ['abban', 'falaAbban', 'caminhoJardir'].includes(this.fase)
+            ? (this.fase === 'caminhoJardir' ? 'Krasia · caminho do Labirinto' : 'Bazar · converse com Abban')
+      : this.fase === 'jardir' || this.fase === 'falaJardir' ? 'Labirinto · fale com Jardir' : 'Bazar · retorne a Abban');
     this.vidaHud.setText(`Vida ${this.vida}/100`);
-    const pertoAbban = Math.hypot(this.arlen.x - 150, this.arlen.y - 518) < 95;
+    const centroX = this.arlen.x + this.arlen.w / 2;
+    const centroY = this.arlen.y + this.arlen.h / 2;
+    const pertoAbban = ['abban', 'falaAbban', 'retorno', 'falaRetorno'].includes(this.fase) &&
+      Math.hypot(centroX - 150, centroY - 345) < 95;
+    const pertoJardir = (this.fase === 'jardir' || this.fase === 'falaJardir')
+      && Math.hypot(centroX - 448, centroY - 151) < 100;
+    const pertoAcampamento = this.fase === 'deserto' && this.etapaDeserto === 1
+      && Math.hypot(centroX - 450, centroY - 342) < 100;
     this.prompt.setText(this.vida <= 0 ? 'R · Tentar novamente   Esc · Menu'
-      : this.fase === 'chefe' ? pertoAbban ? 'E · Falar com Abban' : 'Plante estacas e atraia One Arm para as guardas'
+      : this.fase === 'deserto' ? this.etapaDeserto === 1
+        ? pertoAcampamento ? this.acampamentoInspecionado ? 'E · Descansar até o amanhecer' : 'E · Examinar o perímetro protegido' : 'Atravesse o deserto até o acampamento'
+        : 'Siga para leste até Krasia'
+      : this.fase === 'abban' ? pertoAbban ? 'E · Conversar com Abban' : 'Encontre Abban no Bazar'
+      : this.fase === 'falaAbban' ? 'E · Continuar conversa com Abban'
+      : this.fase === 'caminhoJardir' ? 'Atravesse o Bazar para leste e siga até o Labirinto'
+      : this.fase === 'jardir' ? pertoJardir ? 'E · Conhecer Jardir' : 'Atravesse o pátio e aproxime-se de Jardir'
+      : this.fase === 'falaJardir' ? 'E · Aceitar o desafio de Jardir'
+      : this.fase === 'cenaEntrada' ? 'Espaço / Enter · Pular a cena'
+      : this.fase === 'chefe' ? `Jardir e os Sharum · ${this.boss.golpesAliados}/3 investidas   Estacas · ${this.espacos.length}/3`
       : this.fase === 'saque' ? `Recolha os fragmentos rúnicos · ${this.coletados}/3`
-        : pertoAbban ? 'E · Entregar fragmentos a Abban e receber o mapa de Anoch'
-          : 'Volte ao Bazar e fale com Abban');
+      : this.fase === 'retorno' ? pertoAbban ? 'E · Conversar com Abban sobre os fragmentos' : 'Volte ao Bazar e encontre Abban'
+      : this.fase === 'falaRetorno' ? 'E · Continuar conversa e receber o mapa de Anoch'
+          : 'Volte ao Bazar');
   }
 }
 
@@ -880,7 +1405,10 @@ class Anoch extends Tela {
   }
 
   preload() {
-    this.load.image('anoch-ruinas', FUNDO_ANOCH);
+    if (!this.textures.exists('anoch-ruinas')) this.load.image('anoch-ruinas', FUNDO_ANOCH);
+    if (!this.textures.exists('ward-forbiddance')) this.load.image('ward-forbiddance', WARD_FORBIDDANCE);
+    if (!this.textures.exists('ward-defense-key')) this.load.image('ward-defense-key', WARD_DEFENSE_KEY);
+    if (!this.textures.exists('ward-silence')) this.load.image('ward-silence', WARD_SILENCE);
     if (!this.textures.exists('arlen-andar')) {
       this.load.spritesheet('arlen-andar', ARLEN_ESTRADA_SPRITESHEET, {
         frameWidth: 320, frameHeight: 320,
@@ -888,11 +1416,29 @@ class Anoch extends Tela {
     }
   }
 
-  create() {
+  create(data = {}) {
     this.rotular('Estrada do Crepúsculo rumo a Anoch');
-    this.arlen = { x: 155, y: 1225, w: 24, h: 34 };
-    this.descobriuInscricao = false;
+    this.temMapaAnoch = Boolean(data.mapaAnoch);
+    this.portaoAberto = Boolean(data.portaoAberto);
+    this.tumbaDescoberta = Boolean(data.tumbaDescoberta);
+    this.temLancaKaji = Boolean(data.temLancaKaji);
+    this.retornoNoturno = Boolean(data.retornoTumba && data.noite && !data.oneArmDerrotado);
+    this.oneArmDerrotado = Boolean(data.oneArmDerrotado);
+    this.protecoesTumuloObservadas = Boolean(data.protecoesTumuloObservadas);
+    this.cruzouPonteNoRetorno = false;
+    this.arlen = data.oneArmDerrotado
+      ? { x: 850, y: 650, w: 24, h: 34 }
+      : data.retornoTumba
+      ? { x: 1600, y: 322, w: 24, h: 34 }
+      : { x: 155, y: 1225, w: 24, h: 34 };
+    this.descobriuInscricao = Boolean(data.descobriuInscricao);
+    this.progressoSelos = this.portaoAberto ? SELOS_PORTAO_ANOCH.length : 0;
+    this.selosAtivados = SELOS_PORTAO_ANOCH.map((_, indice) => indice < this.progressoSelos);
     this.diarioAberto = false;
+    this.mapaAberto = false;
+    this.puzzleAberto = false;
+    this.escolhasWards = [-1, -1, -1];
+    this.discoFocado = 0;
     this.mensagemAte = 0;
     this.desfocada = document.hidden;
     this.direcaoArlen = 'baixo';
@@ -904,6 +1450,19 @@ class Anoch extends Tela {
       .setDisplaySize(ANOCH_LARGURA, ANOCH_ALTURA).setDepth(0);
     const atmosfera = this.add.graphics().setDepth(1);
     desenharAtmosferaAnoch(atmosfera);
+    if (this.retornoNoturno) {
+      const noite = this.add.graphics().setDepth(1.5);
+      noite.fillStyle(0x061329, 0.62).fillRect(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
+      noite.fillStyle(0xb8d8ec, 0.8).fillCircle(1680, 365, 24);
+      noite.fillStyle(0xe4f2ff, 0.12).fillCircle(1680, 365, 46);
+      for (let indice = 0; indice < 48; indice += 1) {
+        const x = (indice * 397 + 83) % ANOCH_LARGURA;
+        const y = 95 + ((indice * 211 + 47) % 510);
+        noite.fillStyle(0xc9e9fa, indice % 3 === 0 ? 0.72 : 0.38)
+          .fillCircle(x, y, indice % 5 === 0 ? 2 : 1);
+      }
+    }
+    this.criarPortaoAnimado();
     this.cameras.main.setBounds(0, 0, ANOCH_LARGURA, ANOCH_ALTURA);
     this.alvoCamera = this.add.zone(this.arlen.x + 12, this.arlen.y + 17, 1, 1);
     this.cameras.main.startFollow(this.alvoCamera, true, 0.08, 0.08);
@@ -917,6 +1476,7 @@ class Anoch extends Tela {
     brilhoPortao.fillStyle(0x84e8fa, 0.9);
     poligono(brilhoPortao, 0x84e8fa, [[0, -9], [8, 0], [0, 9], [-8, 0]]);
     this.indicadorPortao.add(brilhoPortao);
+    this.indicadorPortao.setVisible(!this.portaoAberto);
     this.tweens.add({
       targets: this.indicadorPortao,
       alpha: { from: 0.48, to: 1 },
@@ -929,20 +1489,34 @@ class Anoch extends Tela {
     this.areaPortao = this.add.zone(PORTAO_ANOCH.x, PORTAO_ANOCH.y + 10, 118, 104)
       .setDepth(7).setInteractive({ useHandCursor: true });
     this.areaPortao.on('pointerdown', () => this.interagir('portao'));
+    this.selosPortao = SELOS_PORTAO_ANOCH.map((selo, indice) => {
+      const placa = this.add.graphics().setDepth(6.4);
+      const glifo = this.add.image(selo.x, selo.y, selo.textura)
+        .setDisplaySize(19, 19).setDepth(6.6)
+        .setTint(this.selosAtivados[indice] ? 0x84e8fa : 0xd5bd8c);
+      const zona = this.add.zone(selo.x, selo.y, 48, 48).setDepth(7)
+        .setInteractive({ useHandCursor: true });
+      zona.on('pointerdown', () => this.interagirSelo(indice, true));
+      return { ...selo, placa, glifo, zona };
+    });
     this.areaInscricao = this.add.zone(INSCRICAO_ANOCH.x, INSCRICAO_ANOCH.y, 100, 120)
       .setDepth(7).setInteractive({ useHandCursor: true });
     this.areaInscricao.on('pointerdown', () => this.interagir('inscricao'));
+    this.atualizarVisuaisSelos();
 
     this.hud = painel(this, 16, 12, 868, 48).setScrollFactor(0).setDepth(20);
     titulo(this, 31, 24, 'Ato II · Rumo às Ruínas de Anoch', { fontSize: '21px' })
       .setScrollFactor(0).setDepth(21);
     this.instrucao = texto(this, 18, 608,
-      'WASD / Setas · mover   E / Clique · interagir   J · diário   Esc · menu',
+      'WASD / Setas · mover   E / Clique · interagir   J · diário   P · mapa   Esc · menu',
       { fontSize: '13px', color: CINZA, backgroundColor: '#0a1726', padding: { x: 7, y: 3 } })
       .setScrollFactor(0).setDepth(21);
     this.prompt = texto(this, 450, 555, '', {
       color: AZUL, backgroundColor: '#0a1726', padding: { x: 12, y: 7 },
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(21);
+    this.mapaDica = texto(this, 865, 75, this.temMapaAnoch ? 'P · Mapa de Abban' : 'Sem mapa de Abban', {
+      color: OURO, fontSize: '13px', backgroundColor: '#0a1726', padding: { x: 7, y: 3 },
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(21);
     this.aviso = texto(this, 450, 87, '', {
       color: GELO, backgroundColor: '#0a1726', padding: { x: 14, y: 8 },
       wordWrap: { width: 690 }, align: 'center',
@@ -955,13 +1529,28 @@ class Anoch extends Tela {
     });
     this.diario.add(this.textoDiario);
     this.diario.add(texto(this, 741, 467, 'J / Esc · Fechar', { color: AZUL }).setOrigin(1, 0));
+    this.criarMapaAbban();
+    this.criarPuzzleWards();
 
     this.teclado((codigo) => {
+      if (this.abrindoPortao) return;
+      if (this.puzzleAberto) {
+        if (codigo === 'Escape') this.fecharPuzzle();
+        else if (codigo === 'KeyJ') this.consultarDurantePuzzle('diario');
+        else if (codigo === 'KeyP') this.consultarDurantePuzzle('mapa');
+        else if (codigo === 'ArrowLeft') this.focarDisco(-1);
+        else if (codigo === 'ArrowRight') this.focarDisco(1);
+        else if (codigo === 'ArrowUp' || codigo === 'ArrowDown') this.girarDisco();
+        else if (codigo === 'Enter' || codigo === 'Space') this.verificarPuzzle();
+        return;
+      }
       if (codigo === 'Escape') {
         if (this.diarioAberto) this.alternarDiario();
+        else if (this.mapaAberto) this.alternarMapa();
         else this.scene.start('menu');
       } else if (codigo === 'KeyJ') this.alternarDiario();
-      else if (codigo === 'KeyE' && !this.diarioAberto) this.interagir();
+      else if (codigo === 'KeyP' && !this.diarioAberto) this.alternarMapa();
+      else if (codigo === 'KeyE' && !this.diarioAberto && !this.mapaAberto) this.interagir();
     });
     const perderFoco = () => {
       this.desfocada = true;
@@ -977,9 +1566,320 @@ class Anoch extends Tela {
     this.indicadorSom();
     this.statusSom.setScrollFactor(0).setDepth(22);
     this.renderizar();
+    if (data.retornoTumba) this.mostrarAviso(this.temLancaKaji
+      ? data.oneArmDerrotado
+        ? 'One Arm foi derrotado. Arlen deixa a ponte para trás e segue pela estrada de Anoch.'
+        : 'Arlen emerge com a Lança de Kaji. A noite caiu; atravesse a ponte para sair das ruínas.'
+      : 'Arlen retorna à entrada. A tumba permanece aberta para exploração.');
+    else if (this.temMapaAnoch) this.mostrarAviso('O mapa de Abban conduz à garganta e às Ruínas de Anoch. Pressione P para consultá-lo.');
+  }
+
+  criarMapaAbban() {
+    this.mapaOverlay = this.add.container(0, 0).setScrollFactor(0).setDepth(40).setVisible(false);
+    this.mapaOverlay.add(this.add.rectangle(0, 0, LARGURA, ALTURA, 0x02070d, 0.78).setOrigin(0));
+    this.mapaOverlay.add(this.add.rectangle(125, 82, 650, 486, 0xe4d0a5, 0.98)
+      .setOrigin(0).setStrokeStyle(3, 0x8a714a));
+    this.mapaOverlay.add(titulo(this, 160, 105, 'Rota de Abban · Anoch Sun', {
+      color: '#372d21', fontSize: '27px',
+    }));
+    this.mapaOverlay.add(texto(this, 160, 148, this.temMapaAnoch
+      ? 'A rota cruza o monólito e termina no portão das ruínas.'
+      : 'Sem o mapa, a rota para Anoch ainda não pode ser confirmada.', {
+      color: '#3b3023', fontSize: '17px',
+    }));
+    const linhas = this.add.graphics();
+    linhas.lineStyle(5, 0x876943, 0.78)
+      .lineBetween(225, 247, 360, 247)
+      .lineBetween(360, 247, 495, 247)
+      .lineBetween(495, 247, 650, 247);
+    [[225, 'Acampamento'], [360, 'Monólito'], [495, 'Garganta'], [650, 'Anoch']].forEach(([x, nome]) => {
+      linhas.fillStyle(0x755c3b).fillCircle(x, 247, 9);
+      this.mapaOverlay.add(texto(this, x, 263, nome, {
+        color: '#3b3023', fontSize: '13px',
+      }).setOrigin(0.5, 0));
+    });
+    this.mapaOverlay.add(linhas);
+    this.mapaOverlay.add(texto(this, 160, 307, 'Encaixe as wards nos discos nesta ordem, da esquerda para a direita:', {
+      color: '#3b3023', fontSize: '16px',
+    }));
+    SELOS_PORTAO_ANOCH.forEach((selo, indice) => {
+      const x = 235 + indice * 210;
+      this.mapaOverlay.add(this.add.image(x, 375, selo.textura).setDisplaySize(48, 48));
+      this.mapaOverlay.add(texto(this, x, 412, `${indice + 1}. ${selo.nome}`, {
+        color: '#3b3023', fontSize: '15px',
+      }).setOrigin(0.5, 0));
+    });
+    this.mapaOverlay.add(texto(this, 160, 477,
+      'A inscrição do monólito pode ajudar Arlen a reconhecer os glifos.', {
+        color: '#3b3023', fontSize: '15px', wordWrap: { width: 560 },
+      }));
+    this.mapaOverlay.add(texto(this, 740, 530, 'P / Esc · fechar', {
+      color: '#3b3023', fontSize: '15px',
+    }).setOrigin(1, 0));
+  }
+
+  criarPuzzleWards() {
+    this.puzzleOverlay = this.add.container(0, 0).setScrollFactor(0).setDepth(50).setVisible(false);
+    const fundo = this.add.rectangle(0, 0, LARGURA, ALTURA, 0x02070d, 0.84)
+      .setOrigin(0).setInteractive();
+    fundo.on('pointerdown', (_ponteiro, _x, _y, evento) => evento.stopPropagation());
+    this.puzzleOverlay.add(fundo);
+    this.puzzleOverlay.add(painel(this, 120, 105, 660, 445));
+    this.puzzleOverlay.add(titulo(this, 450, 126, 'O mecanismo de Anoch', { fontSize: '27px' }).setOrigin(0.5, 0));
+    this.puzzleOverlay.add(texto(this, 450, 166,
+      'Alinhe as três wards conforme o mapa. Setas ← → escolhem o disco; ↑ ↓ giram.', {
+        fontSize: '15px', color: CINZA,
+      }).setOrigin(0.5, 0));
+    this.puzzleSlots = SELOS_PORTAO_ANOCH.map((selo, indice) => {
+      const x = 270 + indice * 180;
+      const placa = this.add.graphics();
+      const glifo = this.add.image(x, 302, selo.textura).setDisplaySize(54, 54).setVisible(false);
+      const vazio = texto(this, x, 302, '—', { fontSize: '39px', color: CINZA }).setOrigin(0.5);
+      const nome = texto(this, x, 354, 'Disco ' + (indice + 1), { fontSize: '16px', color: GELO }).setOrigin(0.5, 0);
+      const estado = texto(this, x, 380, '', { fontSize: '15px', color: CINZA }).setOrigin(0.5, 0);
+      const zona = this.add.zone(x, 310, 140, 150).setInteractive({ useHandCursor: true });
+      zona.on('pointerdown', () => {
+        this.discoFocado = indice;
+        this.girarDisco();
+      });
+      this.puzzleOverlay.add([placa, glifo, vazio, nome, estado, zona]);
+      return { x, placa, glifo, vazio, nome, estado, zona };
+    });
+    this.puzzleFeedback = texto(this, 450, 438, 'Escolha uma ward para cada disco.', {
+      fontSize: '16px', color: GELO,
+    }).setOrigin(0.5, 0);
+    const verificar = texto(this, 450, 485, 'Enter · Verificar alinhamento', {
+      fontSize: '17px', color: AZUL, backgroundColor: '#10283a', padding: { x: 13, y: 8 },
+    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
+    verificar.on('pointerdown', () => this.verificarPuzzle());
+    const consultarDiario = texto(this, 330, 526, 'J · Diário', {
+      fontSize: '14px', color: CINZA,
+    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
+    consultarDiario.on('pointerdown', () => this.consultarDurantePuzzle('diario'));
+    const consultarMapa = texto(this, 570, 526, 'P · Mapa', {
+      fontSize: '14px', color: CINZA,
+    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
+    consultarMapa.on('pointerdown', () => this.consultarDurantePuzzle('mapa'));
+    const fechar = texto(this, 450, 526, 'Esc · voltar ao jogo', {
+      fontSize: '14px', color: AZUL,
+    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true });
+    fechar.on('pointerdown', () => this.fecharPuzzle());
+    this.puzzleOverlay.add([this.puzzleFeedback, verificar, consultarDiario, consultarMapa, fechar]);
+    this.atualizarPuzzle();
+  }
+
+  criarPortaoAnimado() {
+    const cx = PORTAO_ANOCH.x;
+    const cy = PORTAO_ANOCH.y;
+    const larguraFolha = 48;
+    const alturaFolha = 98;
+    const criarTextura = (chave, lado) => {
+      if (this.textures.exists(chave)) return;
+      const g = this.make.graphics({ x: 0, y: 0, add: false });
+      g.fillStyle(0x4b3827, 1).fillRoundedRect(0, 0, larguraFolha, alturaFolha, 7);
+      g.lineStyle(4, 0xb28a51, 1).strokeRoundedRect(2, 2, larguraFolha - 4, alturaFolha - 4, 6);
+      g.lineStyle(2, 0x755436, 1).strokeRoundedRect(8, 8, larguraFolha - 16, alturaFolha - 16, 4);
+      g.lineStyle(2, 0xd0a969, 0.9);
+      for (const x of [14, 24, 34]) g.lineBetween(x, 16, x, alturaFolha - 16);
+      g.lineStyle(2, 0xe0bd78, 0.95).strokeCircle(lado === 'esquerda' ? 37 : 11, alturaFolha / 2, 8);
+      g.fillStyle(0x82d7df, 0.95);
+      g.fillCircle(lado === 'esquerda' ? 37 : 11, alturaFolha / 2, 2.5);
+      for (const y of [13, alturaFolha - 13]) {
+        g.fillStyle(0xdbc18d, 1).fillCircle(24, y, 2.5);
+      }
+      g.generateTexture(chave, larguraFolha, alturaFolha);
+      g.destroy();
+    };
+    criarTextura('portao-anoch-esquerda', 'esquerda');
+    criarTextura('portao-anoch-direita', 'direita');
+
+    const vao = this.add.graphics().setDepth(5.2);
+    vao.fillStyle(0x090d13, 0.98)
+      .fillEllipse(cx, cy - 10, 94, 122)
+      .fillRect(cx - 47, cy - 10, 94, 56);
+    this.portaoEsquerda = this.add.sprite(cx - larguraFolha, cy, 'portao-anoch-esquerda')
+      .setOrigin(0, 0.5).setDepth(5.8);
+    this.portaoDireita = this.add.sprite(cx + larguraFolha, cy, 'portao-anoch-direita')
+      .setOrigin(1, 0.5).setDepth(5.8);
+    this.portoes = [this.portaoEsquerda, this.portaoDireita];
+    this.portaoAbertoVisualmente = false;
+    if (this.portaoAberto) this.abrirPortaoVisual(true);
+  }
+
+  abrirPortaoVisual(imediato = false) {
+    const final = [
+      { angle: -72, x: PORTAO_ANOCH.x - 66 },
+      { angle: 72, x: PORTAO_ANOCH.x + 66 },
+    ];
+    this.portaoAbertoVisualmente = true;
+    this.indicadorPortao?.setVisible(false);
+    if (imediato) {
+      this.portaoEsquerda.setAngle(final[0].angle).setX(final[0].x);
+      this.portaoDireita.setAngle(final[1].angle).setX(final[1].x);
+      return Promise.resolve();
+    }
+    this.cameras.main.shake(420, 0.003);
+    som(this, 'nucleo');
+    return new Promise((resolve) => {
+      this.tweens.add({
+        targets: this.portaoEsquerda,
+        angle: final[0].angle,
+        x: final[0].x,
+        duration: 1450,
+        ease: 'Cubic.easeOut',
+      });
+      this.tweens.add({
+        targets: this.portaoDireita,
+        angle: final[1].angle,
+        x: final[1].x,
+        duration: 1450,
+        ease: 'Cubic.easeOut',
+        onComplete: resolve,
+      });
+    });
+  }
+
+  abrirPuzzle() {
+    this.puzzleAberto = true;
+    this.puzzleOverlay.setVisible(true);
+    this.atualizarPuzzle();
+  }
+
+  fecharPuzzle() {
+    this.puzzleAberto = false;
+    this.puzzleOverlay.setVisible(false);
+    this.renderizar();
+  }
+
+  consultarDurantePuzzle(destino) {
+    this.fecharPuzzle();
+    if (destino === 'diario') this.alternarDiario();
+    else this.alternarMapa();
+  }
+
+  focarDisco(direcao) {
+    this.discoFocado = (this.discoFocado + direcao + this.puzzleSlots.length) % this.puzzleSlots.length;
+    this.atualizarPuzzle();
+  }
+
+  girarDisco() {
+    this.escolhasWards[this.discoFocado] = (this.escolhasWards[this.discoFocado] + 1) % SELOS_PORTAO_ANOCH.length;
+    this.atualizarPuzzle();
+    som(this, 'runa');
+  }
+
+  atualizarPuzzle(avaliacao = null) {
+    if (!this.puzzleSlots) return;
+    const estado = avaliacao ?? avaliarWardsAnoch(this.escolhasWards);
+    this.puzzleSlots.forEach((slot, indice) => {
+      const escolha = this.escolhasWards[indice];
+      const selecionada = escolha >= 0 ? SELOS_PORTAO_ANOCH[escolha] : null;
+      const correta = Boolean(avaliacao && estado.corretos[indice]);
+      const cor = correta ? 0x68d7b0 : (avaliacao && escolha >= 0 ? 0xd57972 : 0xb79b6c);
+      slot.placa.clear();
+      slot.placa.fillStyle(indice === this.discoFocado ? 0x18364a : 0x111f2d, 0.98)
+        .fillRoundedRect(slot.x - 68, 230, 136, 184, 12);
+      slot.placa.lineStyle(indice === this.discoFocado ? 3 : 2, indice === this.discoFocado ? 0x84e8fa : cor, 0.95)
+        .strokeRoundedRect(slot.x - 68, 230, 136, 184, 12);
+      slot.glifo.setVisible(Boolean(selecionada));
+      if (selecionada) slot.glifo.setTexture(selecionada.textura).setTint(correta ? 0x84e8fa : 0xe4cf9e);
+      slot.vazio.setVisible(!selecionada);
+      slot.nome.setText(selecionada?.nome ?? 'Disco ' + (indice + 1));
+      slot.estado.setText(avaliacao ? (correta ? '✓ alinhado' : (escolha < 0 ? 'vazio' : 'ajustar')) : '↑ ↓ selecionar');
+      slot.estado.setColor(correta ? AZUL : CINZA);
+    });
+  }
+
+  verificarPuzzle() {
+    if (this.abrindoPortao || this.portaoAberto) return;
+    const resultado = avaliarWardsAnoch(this.escolhasWards);
+    this.atualizarPuzzle(resultado);
+    if (resultado.completo) {
+      this.puzzleFeedback.setText('Os três discos ressoam. O portão de Anoch se abre!').setColor(AZUL);
+      this.selosAtivados = [true, true, true];
+      this.progressoSelos = SELOS_PORTAO_ANOCH.length;
+      this.portaoAberto = true;
+      this.atualizarVisuaisSelos();
+      this.abrindoPortao = true;
+      this.puzzleOverlay.setAlpha(1);
+      this.tweens.add({
+        targets: this.puzzleOverlay,
+        alpha: 0,
+        delay: 650,
+        duration: 650,
+        ease: 'Sine.inOut',
+        onComplete: async () => {
+          this.puzzleOverlay.setVisible(false).setAlpha(1);
+          this.puzzleAberto = false;
+          await this.abrirPortaoVisual();
+          this.abrindoPortao = false;
+          this.mostrarAviso('As duas folhas se abrem para fora. Uma escadaria desce sob as ruínas. E · descer.');
+          this.renderizar();
+        },
+      });
+    } else if (resultado.preenchidos < SELOS_PORTAO_ANOCH.length) {
+      this.puzzleFeedback.setText(`Ainda há discos vazios · ${resultado.preenchidos}/3 preenchidos.`).setColor(OURO);
+      som(this, 'dialogo');
+    } else {
+      const acertos = resultado.corretos.filter(Boolean).length;
+      this.puzzleFeedback.setText(`${acertos}/3 discos alinhados. Os acertos ficam acesos; ajuste os demais.`)
+        .setColor(OURO);
+      som(this, 'dialogo');
+    }
+  }
+
+  alternarMapa() {
+    if (!this.temMapaAnoch) {
+      this.mostrarAviso('Arlen precisa negociar a rota com Abban antes de consultar o mapa de Anoch.');
+      return;
+    }
+    this.mapaAberto = !this.mapaAberto;
+    this.mapaOverlay.setVisible(this.mapaAberto);
+    if (this.mapaAberto && this.diarioAberto) this.alternarDiario();
+    this.renderizar();
+  }
+
+  atualizarVisuaisSelos() {
+    for (let indice = 0; indice < this.selosPortao.length; indice += 1) {
+      const selo = this.selosPortao[indice];
+      const visivel = !this.portaoAberto;
+      selo.placa.setVisible(visivel);
+      selo.glifo.setVisible(visivel);
+      selo.zona.setVisible(visivel);
+      const ativo = this.selosAtivados[indice];
+      selo.placa.clear();
+      selo.placa.fillStyle(ativo ? 0x1b5c62 : 0x342a24, 0.96).fillCircle(selo.x, selo.y, 16);
+      selo.placa.lineStyle(2, ativo ? 0x84e8fa : 0xb79b6c, ativo ? 0.95 : 0.7)
+        .strokeCircle(selo.x, selo.y, 16);
+      selo.glifo.setTint(ativo ? 0x84e8fa : 0xe4cf9e);
+    }
+  }
+
+  interagirSelo(indice, clique = false) {
+    if (this.puzzleAberto || this.abrindoPortao) return;
+    const selo = SELOS_PORTAO_ANOCH[indice];
+    const centro = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
+    if (Math.hypot(centro.x - selo.x, centro.y - selo.y) > 82) {
+      if (clique) this.mostrarAviso('Aproxime-se dos selos para examiná-los.');
+      return;
+    }
+    if (this.portaoAberto) {
+      this.mostrarAviso('Os três selos já foram ativados. O acesso à tumba está aberto.');
+      return;
+    }
+    if (!this.temMapaAnoch) {
+      this.mostrarAviso('O mecanismo exige a rota que Abban marcou no mapa.');
+      return;
+    }
+    if (!this.descobriuInscricao) {
+      this.mostrarAviso('Os glifos parecem familiares. Observe a inscrição no monólito antes de tocar nos selos.');
+      return;
+    }
+    this.abrirPuzzle();
   }
 
   interagir(alvo = null) {
+    if (this.diarioAberto || this.mapaAberto || this.puzzleAberto || this.abrindoPortao) return;
     const centroArlen = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
     const distanciaInscricao = Math.hypot(centroArlen.x - INSCRICAO_ANOCH.x, centroArlen.y - INSCRICAO_ANOCH.y);
     const naFrenteDoPortao = centroArlen.x >= FRENTE_PORTAO_ANOCH.x &&
@@ -989,18 +1889,25 @@ class Anoch extends Tela {
     if (alvo === 'portao') {
       this.examinarPortao();
     } else if (alvo === 'inscricao') {
-      if (distanciaInscricao < 76) this.observarInscricao();
+      if (distanciaInscricao < 95) this.observarInscricao();
       else this.mostrarAviso('Aproxime-se do monólito para observar a inscrição.');
-    } else if (distanciaInscricao < 76) {
+    } else if (distanciaInscricao < 95) {
       this.observarInscricao();
     } else if (naFrenteDoPortao) {
-      this.examinarPortao();
+      const indiceEsperado = this.progressoSelos;
+      const seloEsperado = this.selosPortao[indiceEsperado];
+      const distanciaSelo = seloEsperado
+        ? Math.hypot(centroArlen.x - seloEsperado.x, centroArlen.y - seloEsperado.y)
+        : Infinity;
+      if (seloEsperado && distanciaSelo < 82 && !this.portaoAberto) {
+        this.interagirSelo(indiceEsperado);
+      } else this.examinarPortao();
     }
   }
 
   observarInscricao() {
     this.descobriuInscricao = true;
-    this.mostrarAviso('Arlen observa os sulcos do monólito e registra o desenho no diário. O sentido ainda lhe escapa.');
+    this.mostrarAviso('Arlen reconhece no monólito um dos glifos desenhados no mapa de Abban e registra a descoberta no diário.');
     som(this, 'reliquia');
   }
 
@@ -1014,8 +1921,20 @@ class Anoch extends Tela {
       this.mostrarAviso('Aproxime-se do portão para examiná-lo.');
       return;
     }
-    this.mostrarAviso('As Ruínas de Anoch se erguem adiante. O portão permanece fechado.');
-    som(this, 'dialogo');
+    if (this.portaoAberto) {
+      this.scene.start('tumba-kaji', {
+        mapaAnoch: this.temMapaAnoch,
+        tumbaDescoberta: this.tumbaDescoberta,
+      });
+    } else if (!this.temMapaAnoch) {
+      this.mostrarAviso('O portão está selado. A rota de Abban pode conter a sequência para abri-lo.');
+      som(this, 'dialogo');
+    } else if (!this.descobriuInscricao) {
+      this.mostrarAviso('O portão está fechado. O mapa aponta um monólito inscrito antes da garganta.');
+      som(this, 'dialogo');
+    } else {
+      this.abrirPuzzle();
+    }
   }
 
   mostrarAviso(mensagem) {
@@ -1024,10 +1943,23 @@ class Anoch extends Tela {
   }
 
   alternarDiario() {
+    if (this.mapaAberto) this.alternarMapa();
     this.diarioAberto = !this.diarioAberto;
     this.diario.setVisible(this.diarioAberto);
-    this.textoDiario.setText(this.descobriuInscricao
-      ? 'Monólito à beira da trilha: linhas talhadas formam um símbolo incompleto. Arlen registrou seu contorno, mas ainda não compreende o significado.'
+    const notas = [];
+    if (this.temMapaAnoch) notas.push('Mapa de Abban: rota até Anoch e ordem dos três selos da entrada. Pressione P para consultá-lo.');
+    if (this.descobriuInscricao) notas.push('Monólito: Arlen reconheceu um glifo que também aparece no mapa. A inscrição indica que os discos recebem wards encaixadas da esquerda para a direita.');
+    if (this.tumbaDescoberta) notas.push(this.temLancaKaji
+      ? 'Tumba de Kaji: descoberta sob as ruínas. A Lança de Kaji foi encontrada no interior.'
+      : 'Tumba de Kaji: descoberta sob as ruínas. O sarcófago e a lança aguardam exploração.');
+    if (this.protecoesTumuloObservadas) {
+      notas.push('Tumba de Kaji: Arlen passou algum tempo estudando as proteções gravadas no sarcófago antes de levar a lança.');
+    }
+    if (this.descobriuInscricao && this.temMapaAnoch) {
+      notas.push('A inscrição do monólito associa os três glifos aos discos do portão. O mapa de Abban mostra a ordem: Forbiddance, Defense Key e Silence.');
+    }
+    if (this.progressoSelos > 0 && !this.portaoAberto) notas.push(`Discos alinhados: ${this.progressoSelos}/3.`);
+    this.textoDiario.setText(notas.length ? notas.join('\n\n')
       : 'As páginas permanecem vazias. Observe os marcos da estrada para registrar descobertas.');
   }
 
@@ -1042,7 +1974,7 @@ class Anoch extends Tela {
   }
 
   update(_, delta) {
-    if (this.desfocada || this.diarioAberto) {
+    if (this.desfocada || this.diarioAberto || this.mapaAberto || this.puzzleAberto || this.abrindoPortao) {
       this.arlenAndando = false;
       this.renderizar();
       return;
@@ -1067,6 +1999,15 @@ class Anoch extends Tela {
         : (deslocamentoY < 0 ? 'cima' : 'baixo');
     }
     this.alvoCamera.setPosition(this.arlen.x + this.arlen.w / 2, this.arlen.y + this.arlen.h / 2);
+    if (this.retornoNoturno && !this.oneArmDerrotado) {
+      const centro = { x: this.arlen.x + this.arlen.w / 2, y: this.arlen.y + this.arlen.h / 2 };
+      const sobrePonte = pontoDentroDoPoligono(centro, PONTE_ANOCH);
+      if (sobrePonte && centro.x < 1400) this.cruzouPonteNoRetorno = true;
+      if (this.cruzouPonteNoRetorno && !sobrePonte && centro.x < 930 && centro.y > 560 && centro.y < 800) {
+        this.scene.start('one-arm-anoch', { mapaAnoch: this.temMapaAnoch });
+        return;
+      }
+    }
     if (this.aviso.visible && this.time.now > this.mensagemAte) this.aviso.setVisible(false);
     this.renderizar();
   }
@@ -1090,9 +2031,491 @@ class Anoch extends Tela {
       centroArlen.x <= FRENTE_PORTAO_ANOCH.x + FRENTE_PORTAO_ANOCH.w &&
       centroArlen.y >= FRENTE_PORTAO_ANOCH.y &&
       centroArlen.y <= FRENTE_PORTAO_ANOCH.y + FRENTE_PORTAO_ANOCH.h;
-    this.prompt.setText(pertoInscricao ? 'E / Clique · Observar a inscrição'
-      : pertoPortao ? 'E / Clique · Verificar o portão' : '')
-      .setVisible((pertoInscricao || pertoPortao) && !this.diarioAberto);
+    const seloProximo = this.selosPortao
+      .map((selo, indice) => ({ selo, indice, distancia: Math.hypot(centroArlen.x - selo.x, centroArlen.y - selo.y) }))
+      .sort((a, b) => a.distancia - b.distancia)[0];
+    let prompt = '';
+    if (this.abrindoPortao) prompt = '';
+    else if (pertoInscricao) prompt = 'E / Clique · Observar a inscrição';
+    else if (pertoPortao && this.portaoAberto) prompt = 'E / Clique · Entrar na tumba de Kaji';
+    else if (pertoPortao && !this.descobriuInscricao) prompt = 'E · Examinar o portão   J · Diário   P · Mapa';
+    else if (pertoPortao && this.temMapaAnoch && this.descobriuInscricao) {
+      prompt = 'E / Clique · Alinhar as wards do portão';
+    } else if (pertoPortao) prompt = 'E / Clique · Examinar os selos da entrada';
+    this.prompt.setText(prompt)
+      .setVisible(Boolean(prompt) && !this.diarioAberto && !this.mapaAberto);
+  }
+}
+
+class ConfrontoOneArmAnoch extends Tela {
+  constructor() {
+    super('one-arm-anoch');
+  }
+
+  preload() {
+    if (!this.textures.exists('anoch-ruinas')) this.load.image('anoch-ruinas', FUNDO_ANOCH);
+    if (!this.textures.exists('maneta-spritesheet')) {
+      this.load.spritesheet('maneta-spritesheet', MANETA_SPRITESHEET, {
+        frameWidth: 623, frameHeight: 630,
+      });
+    }
+    if (!this.textures.exists('arlen-andar')) {
+      this.load.spritesheet('arlen-andar', ARLEN_ESTRADA_SPRITESHEET, {
+        frameWidth: 320, frameHeight: 320,
+      });
+    }
+  }
+
+  create(data = {}) {
+    this.rotular('Ato II · Noite em Anoch · One Arm');
+    this.mapaAnoch = Boolean(data.mapaAnoch);
+    this.arlen = { x: 170, y: 465, w: 26, h: 36 };
+    this.direcaoArlen = 'direita';
+    this.arlenAndando = false;
+    this.vida = VIDA_PROTEGIDO;
+    this.invulneravelAte = 0;
+    this.cooldownAtaqueAte = 0;
+    this.ataqueAte = 0;
+    this.ataqueSolicitado = false;
+    this.ataqueAcertou = false;
+    this.fase = 'combate';
+    this.mensagemAte = 0;
+    this.boss = {
+      x: 708, y: 245, vida: VIDA_ONE_ARM_ANOCH, vidaMax: VIDA_ONE_ARM_ANOCH,
+      estado: 'aproxima', proximoAtaque: 0, preparaAte: 0, recuperaAte: 0,
+      invulneravelAte: 0, alvoX: 0, alvoY: 0, investidaX: 0, investidaY: 0,
+      acertouNaInvestida: false,
+    };
+    this.passo = this.input.keyboard.addKeys('A,D,W,S,LEFT,RIGHT,UP,DOWN');
+    registrarAnimacoesArlen(this);
+    registrarAnimacoesOneArm(this);
+
+    this.add.image(0, 0, 'anoch-ruinas').setOrigin(0).setDisplaySize(LARGURA, ALTURA).setDepth(0);
+    this.fundo = this.add.graphics().setDepth(1);
+    this.fundo.fillStyle(0x061329, 0.68).fillRect(0, 0, LARGURA, ALTURA);
+    this.fundo.fillStyle(0xc7e4f5, 0.72).fillCircle(774, 137, 18);
+    this.fundo.fillStyle(0xe4f2ff, 0.11).fillCircle(774, 137, 38);
+    for (let indice = 0; indice < 22; indice += 1) {
+      const x = (indice * 157 + 31) % LARGURA;
+      const y = 84 + ((indice * 83 + 19) % 460);
+      this.fundo.fillStyle(0xd4ecfb, indice % 3 === 0 ? 0.7 : 0.35)
+        .fillCircle(x, y, indice % 4 === 0 ? 2 : 1);
+    }
+    this.fundo.fillStyle(0x574536, 0.74).fillEllipse(450, 365, 730, 400);
+    this.fundo.lineStyle(3, 0xd8b878, 0.48).strokeEllipse(450, 365, 600, 300);
+    this.fundo.lineStyle(2, 0x80dfef, 0.45).strokeEllipse(450, 365, 495, 238);
+    for (const [x, y] of [[170, 290], [720, 500], [770, 205], [315, 520]]) {
+      this.fundo.fillStyle(0x342a27, 0.9).fillRoundedRect(x - 19, y - 33, 38, 66, 5);
+      this.fundo.lineStyle(2, 0xa98c60, 0.55).strokeRoundedRect(x - 19, y - 33, 38, 66, 5);
+      this.fundo.fillStyle(0x84dce9, 0.8).fillCircle(x, y - 15, 3);
+    }
+    this.atores = this.add.graphics().setDepth(5);
+    this.spriteOneArm = this.add.sprite(this.boss.x, this.boss.y + 18, 'maneta-spritesheet')
+      .setDisplaySize(150, 150).setFrame(0).setDepth(5.2);
+    this.spriteArlen = this.add.sprite(0, 0, 'arlen-andar')
+      .setDisplaySize(90, 68).setFrame(18).setDepth(5.5);
+
+    painel(this, 16, 12, 868, 52).setScrollFactor(0).setDepth(20);
+    titulo(this, 31, 23, 'Ato II · Noite em Anoch · A Lança de Kaji', { fontSize: '21px' })
+      .setScrollFactor(0).setDepth(21);
+    this.status = texto(this, 620, 27, '', { color: OURO, fontSize: '15px' })
+      .setOrigin(1, 0).setScrollFactor(0).setDepth(21);
+    this.barras = this.add.graphics().setScrollFactor(0).setDepth(21);
+    this.prompt = texto(this, 450, 567, '', {
+      color: AZUL, backgroundColor: '#0a1726', padding: { x: 11, y: 6 },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(21);
+    this.aviso = texto(this, 450, 77, '', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(22);
+    texto(this, 880, 615, 'WASD/Setas · mover   Espaço/Clique · atacar   R · reiniciar   Esc · menu', {
+      color: CINZA, fontSize: '12px',
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(21);
+    this.teclado((codigo) => {
+      if (this.fase === 'vitoria') {
+        if (codigo === 'Enter' || codigo === 'KeyE') this.scene.start('resgate-estrada', { aposAnoch: true });
+        else if (codigo === 'Escape') this.scene.start('menu');
+        return;
+      }
+      if (this.fase === 'derrota') {
+        if (codigo === 'KeyR' || codigo === 'Enter') this.scene.restart();
+        else if (codigo === 'Escape') this.scene.start('menu');
+        return;
+      }
+      if (codigo === 'Escape') this.scene.start('menu');
+      else if (codigo === 'Space') this.ataqueSolicitado = true;
+      else if (codigo === 'KeyR') this.scene.restart();
+    });
+    this.ataqueMouse = () => { this.ataqueSolicitado = true; };
+    this.input.on('pointerdown', this.ataqueMouse);
+    this.events.once('shutdown', () => this.input.off('pointerdown', this.ataqueMouse));
+    this.indicadorSom();
+    this.statusSom.setScrollFactor(0).setDepth(21);
+    this.mostrarAviso('One Arm cerca Arlen entre as ruínas. Use a Lança de Kaji para atingir o demônio.');
+    this.renderizar();
+  }
+
+  atacar() {
+    const agora = this.time.now;
+    if (this.fase !== 'combate' || agora < this.cooldownAtaqueAte) return;
+    this.cooldownAtaqueAte = agora + 520;
+    this.ataqueAte = agora + 190;
+    this.ataqueAcertou = false;
+    const px = this.arlen.x + this.arlen.w / 2;
+    const py = this.arlen.y + this.arlen.h / 2;
+    const vetores = { baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0], cima: [0, -1] };
+    const [fx, fy] = vetores[this.direcaoArlen];
+    const dx = this.boss.x - px;
+    const dy = this.boss.y - py;
+    const distancia = Math.hypot(dx, dy) || 1;
+    const alinhado = (dx / distancia) * fx + (dy / distancia) * fy > 0.25;
+    if (distancia <= 150 && alinhado && agora >= this.boss.invulneravelAte) {
+      this.boss.vida = Math.max(0, this.boss.vida - 25);
+      this.boss.invulneravelAte = agora + 300;
+      this.boss.estado = 'atordoado';
+      this.boss.recuperaAte = agora + 370;
+      this.ataqueAcertou = true;
+      this.cameras.main.shake(120, 0.006);
+      this.spriteOneArm.setTint(0x9feaf4);
+      this.time.delayedCall(180, () => this.spriteOneArm?.clearTint());
+      som(this, 'dano');
+      if (this.boss.vida <= 0) this.encerrarConfronto();
+    } else som(this, 'runa');
+  }
+
+  atualizarOneArm(delta) {
+    const agora = this.time.now;
+    const px = this.arlen.x + this.arlen.w / 2;
+    const py = this.arlen.y + this.arlen.h / 2;
+    let dx = px - this.boss.x;
+    let dy = py - this.boss.y;
+    let distancia = Math.hypot(dx, dy) || 1;
+    if (this.boss.estado === 'atordoado') {
+      if (agora >= this.boss.recuperaAte) this.boss.estado = 'aproxima';
+      return;
+    }
+    if (this.boss.estado === 'prepara') {
+      if (agora >= this.boss.preparaAte) {
+        this.boss.estado = 'investe';
+        this.boss.investidaAte = agora + 500;
+        const tx = this.boss.alvoX - this.boss.x;
+        const ty = this.boss.alvoY - this.boss.y;
+        const modulo = Math.hypot(tx, ty) || 1;
+        this.boss.investidaX = tx / modulo;
+        this.boss.investidaY = ty / modulo;
+        this.boss.acertouNaInvestida = false;
+      }
+      return;
+    }
+    if (this.boss.estado === 'investe') {
+      this.boss.x += this.boss.investidaX * 370 * delta;
+      this.boss.y += this.boss.investidaY * 370 * delta;
+      this.boss.x = Phaser.Math.Clamp(this.boss.x, 75, 825);
+      this.boss.y = Phaser.Math.Clamp(this.boss.y, 150, 525);
+      distancia = Math.hypot(px - this.boss.x, py - this.boss.y);
+      if (distancia < 67 && !this.boss.acertouNaInvestida && agora >= this.invulneravelAte) {
+        this.vida = Math.max(0, this.vida - 20);
+        this.invulneravelAte = agora + 850;
+        this.boss.acertouNaInvestida = true;
+        this.cameras.main.shake(220, 0.012);
+        som(this, 'dano');
+        if (this.vida <= 0) this.fase = 'derrota';
+      }
+      if (agora >= this.boss.investidaAte || this.boss.x <= 76 || this.boss.x >= 824 ||
+          this.boss.y <= 151 || this.boss.y >= 524) {
+        this.boss.estado = 'recupera';
+        this.boss.recuperaAte = agora + 620;
+      }
+      return;
+    }
+    if (this.boss.estado === 'recupera') {
+      if (agora >= this.boss.recuperaAte) this.boss.estado = 'aproxima';
+      return;
+    }
+    if (distancia > 92) {
+      this.boss.x += (dx / distancia) * 84 * delta;
+      this.boss.y += (dy / distancia) * 84 * delta;
+    }
+    if (distancia < 235 && agora >= this.boss.proximoAtaque) {
+      this.boss.estado = 'prepara';
+      this.boss.alvoX = px;
+      this.boss.alvoY = py;
+      this.boss.preparaAte = agora + 620;
+      this.boss.proximoAtaque = agora + 1850;
+    }
+  }
+
+  encerrarConfronto() {
+    if (this.fase !== 'combate') return;
+    this.fase = 'vitoria';
+    this.boss.estado = 'derrotado';
+    this.mostrarAviso('A Lança de Kaji atravessa a couraça de One Arm. A caçada terminou.');
+    som(this, 'nucleo');
+  }
+
+  voltarAnoch(oneArmDerrotado = false) {
+    this.scene.start('anoch', {
+      mapaAnoch: this.mapaAnoch,
+      portaoAberto: true,
+      descobriuInscricao: true,
+      tumbaDescoberta: true,
+      retornoTumba: true,
+      temLancaKaji: true,
+      oneArmDerrotado,
+    });
+  }
+
+  mostrarAviso(mensagem) {
+    this.aviso.setText(mensagem).setVisible(true);
+    this.mensagemAte = this.time.now + 3800;
+  }
+
+  update(_, delta) {
+    if (this.fase === 'vitoria' || this.fase === 'derrota') {
+      this.renderizar();
+      return;
+    }
+    const teclas = this.passo;
+    const xAntes = this.arlen.x;
+    const yAntes = this.arlen.y;
+    let dx = Number(teclas.D.isDown || teclas.RIGHT.isDown) - Number(teclas.A.isDown || teclas.LEFT.isDown);
+    let dy = Number(teclas.S.isDown || teclas.DOWN.isDown) - Number(teclas.W.isDown || teclas.UP.isDown);
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    const passo = 195 * Math.min(delta, 50) / 1000;
+    this.arlen.x = Phaser.Math.Clamp(this.arlen.x + dx * passo, 40, 835 - this.arlen.w);
+    this.arlen.y = Phaser.Math.Clamp(this.arlen.y + dy * passo, 120, 550 - this.arlen.h);
+    this.arlenAndando = Boolean(dx || dy);
+    if (this.arlenAndando) {
+      this.direcaoArlen = Math.abs(dx) > Math.abs(dy)
+        ? (dx < 0 ? 'esquerda' : 'direita') : (dy < 0 ? 'cima' : 'baixo');
+    }
+    if (this.ataqueSolicitado) this.atacar();
+    this.ataqueSolicitado = false;
+    this.atualizarOneArm(Math.min(delta, 50) / 1000);
+    if (this.aviso.visible && this.time.now > this.mensagemAte) this.aviso.setVisible(false);
+    this.renderizar();
+  }
+
+  renderizar() {
+    const g = this.atores;
+    g.clear();
+    const cx = this.arlen.x + this.arlen.w / 2;
+    const cy = this.arlen.y + this.arlen.h / 2;
+    const direcoes = { baixo: [0, 1], esquerda: [-1, 0], direita: [1, 0], cima: [0, -1] };
+    const [fx, fy] = direcoes[this.direcaoArlen];
+    const alcance = this.time.now < this.ataqueAte ? 113 : 43;
+    const pontaX = cx + fx * alcance;
+    const pontaY = cy + fy * alcance;
+    g.lineStyle(5, 0x6f4b28, 1).lineBetween(cx + 4, cy + 5, pontaX, pontaY);
+    g.lineStyle(2, 0xd5b775, 1).lineBetween(cx + 4, cy + 5, pontaX, pontaY);
+    const lateralX = -fy * 5;
+    const lateralY = fx * 5;
+    poligono(g, 0xd9e0e9, [
+      [pontaX + fx * 14, pontaY + fy * 14],
+      [pontaX - lateralX, pontaY - lateralY],
+      [pontaX + lateralX, pontaY + lateralY],
+    ]);
+    if (this.boss.estado === 'prepara') {
+      g.lineStyle(4, 0xf07862, 0.68).lineBetween(this.boss.x, this.boss.y, this.boss.alvoX, this.boss.alvoY);
+      g.lineStyle(2, 0xffc074, 0.55).strokeCircle(this.boss.x, this.boss.y, 60);
+    }
+    const estadoManeta = this.boss.estado === 'prepara' ? 'maneta-prepara'
+      : this.boss.estado === 'investe' ? 'maneta-investe'
+        : this.boss.estado === 'recupera' || this.boss.estado === 'atordoado' ? 'maneta-recupera'
+          : 'maneta-aproxima';
+    this.spriteOneArm.play(estadoManeta, true);
+    const escalaManeta = this.boss.estado === 'prepara' ? 1.06 : this.boss.estado === 'investe' ? 1.12 : 1;
+    this.spriteOneArm.setPosition(this.boss.x, this.boss.y + 19)
+      .setDisplaySize(150 * escalaManeta, 150 * escalaManeta)
+      .setVisible(this.fase !== 'vitoria' || Math.floor(this.time.now / 95) % 2 === 0);
+    if (this.arlenAndando) this.spriteArlen.play(`arlen-caminha-${this.direcaoArlen}`, true);
+    else {
+      this.spriteArlen.anims.stop();
+      this.spriteArlen.setFrame({ baixo: 16, esquerda: 17, direita: 18, cima: 19 }[this.direcaoArlen]);
+    }
+    this.spriteArlen.setPosition(cx, this.arlen.y + 31)
+      .setVisible(this.time.now >= this.invulneravelAte || Math.floor(this.time.now / 90) % 2 === 0);
+    this.barras.clear();
+    this.barras.fillStyle(0x171014, 0.92).fillRoundedRect(255, 77, 390, 15, 5);
+    this.barras.fillStyle(0xc65345, 0.95)
+      .fillRoundedRect(258, 80, 384 * (this.boss.vida / this.boss.vidaMax), 9, 4);
+    this.barras.fillStyle(0x171014, 0.92).fillRoundedRect(22, 591, 235, 13, 4);
+    this.barras.fillStyle(this.vida <= 30 ? 0xdc5d5d : 0x6ac9d5, 0.95)
+      .fillRoundedRect(25, 594, 229 * (this.vida / VIDA_PROTEGIDO), 7, 3);
+    this.status.setText(`One Arm · ${this.boss.vida}/${this.boss.vidaMax}   |   Arlen · ${this.vida}/${VIDA_PROTEGIDO}`);
+    this.prompt.setText(this.fase === 'vitoria'
+      ? 'One Arm derrotado · Enter / E · voltar às ruínas'
+      : this.fase === 'derrota'
+        ? 'Arlen caiu · R · tentar novamente   Esc · menu'
+        : this.boss.estado === 'prepara'
+          ? 'Desvie da investida!   Espaço/Clique · golpear com a lança'
+          : 'Espaço / Clique · estocar com a Lança de Kaji');
+  }
+}
+
+class TumbaKaji extends Tela {
+  constructor() {
+    super('tumba-kaji');
+  }
+
+  preload() {
+    if (!this.textures.exists('arlen-andar')) {
+      this.load.spritesheet('arlen-andar', ARLEN_ESTRADA_SPRITESHEET, {
+        frameWidth: 320, frameHeight: 320,
+      });
+    }
+    if (!this.textures.exists('ward-forbiddance')) this.load.image('ward-forbiddance', WARD_FORBIDDANCE);
+    if (!this.textures.exists('ward-defense-key')) this.load.image('ward-defense-key', WARD_DEFENSE_KEY);
+    if (!this.textures.exists('ward-silence')) this.load.image('ward-silence', WARD_SILENCE);
+  }
+
+  create(data = {}) {
+    this.rotular('Ato II · A tumba de Kaji');
+    this.temMapaAnoch = Boolean(data.mapaAnoch);
+    this.arlen = { x: 450, y: 530, w: 24, h: 34 };
+    this.direcaoArlen = 'cima';
+    this.arlenAndando = false;
+    this.revelouTumba = Boolean(data.tumbaDescoberta);
+    this.estudandoProtecoes = false;
+    this.diarioAberto = false;
+    this.passo = this.input.keyboard.addKeys('A,D,W,S,LEFT,RIGHT,UP,DOWN');
+    registrarAnimacoesArlen(this);
+
+    const fundo = this.add.graphics().setDepth(0);
+    fundo.fillGradientStyle(0x101b25, 0x101b25, 0x070b11, 0x070b11).fillRect(0, 0, LARGURA, ALTURA);
+    fundo.fillStyle(0x1b2026, 0.98).fillRect(70, 86, 760, 500);
+    fundo.lineStyle(4, 0x776449, 0.82).strokeRect(70, 86, 760, 500);
+    fundo.fillStyle(0x111820, 0.94).fillRect(100, 116, 700, 440);
+    for (let x = 130; x < 790; x += 55) {
+      fundo.lineStyle(1, 0x796647, 0.25).lineBetween(x, 119, x, 553);
+    }
+    for (let y = 145; y < 555; y += 44) {
+      fundo.lineStyle(1, 0x796647, 0.18).lineBetween(103, y, 797, y);
+    }
+    [[155, 160], [745, 160], [155, 495], [745, 495]].forEach(([x, y]) => {
+      fundo.fillStyle(0x332e2a).fillRect(x - 18, y - 35, 36, 70);
+      fundo.lineStyle(2, 0xa58a5b, 0.75).strokeRect(x - 18, y - 35, 36, 70);
+      fundo.fillStyle(0x6fd8e8, 0.34).fillCircle(x, y - 20, 4);
+    });
+    // Plataforma funerária com gravações em wards aprovadas como referência visual.
+    fundo.fillStyle(0x090e15, 0.9).fillEllipse(450, 326, 430, 190);
+    fundo.fillStyle(0x403a31).fillRoundedRect(290, 243, 320, 178, 16);
+    fundo.lineStyle(4, 0xc0a36b, 0.78).strokeRoundedRect(290, 243, 320, 178, 16);
+    fundo.fillStyle(0x262c31).fillRoundedRect(335, 270, 230, 112, 12);
+    fundo.lineStyle(2, 0x8d7752, 0.75).strokeRoundedRect(335, 270, 230, 112, 12);
+    fundo.fillStyle(0x8d7752, 0.9).fillRoundedRect(420, 252, 60, 18, 5);
+    fundo.fillStyle(0xd9bd7b, 0.88).fillRect(446, 205, 8, 72);
+    fundo.fillStyle(0x8feafa, 0.9).fillTriangle(450, 190, 438, 211, 462, 211);
+    fundo.fillStyle(0xd9bd7b, 0.9).fillTriangle(450, 277, 444, 290, 456, 290);
+    fundo.lineStyle(2, 0x79dcea, 0.55).strokeCircle(450, 330, 115);
+    const glifos = [
+      this.add.image(362, 235, 'ward-forbiddance').setDisplaySize(28, 28),
+      this.add.image(450, 215, 'ward-defense-key').setDisplaySize(28, 28),
+      this.add.image(538, 235, 'ward-silence').setDisplaySize(28, 28),
+    ];
+    glifos.forEach((glifo) => glifo.setTint(0x80dcea).setAlpha(0.86).setDepth(3));
+    this.atores = this.add.graphics().setDepth(5);
+    this.spriteArlen = this.add.sprite(0, 0, 'arlen-andar')
+      .setDisplaySize(90, 68).setFrame(19).setDepth(5.5);
+
+    painel(this, 16, 12, 868, 48).setScrollFactor(0).setDepth(20);
+    titulo(this, 31, 24, 'Ato II · A tumba de Kaji', { fontSize: '21px' }).setScrollFactor(0).setDepth(21);
+    this.aviso = texto(this, 450, 77, '', {
+      color: GELO, backgroundColor: '#0a1726', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(22);
+    this.prompt = texto(this, 450, 566, '', {
+      color: AZUL, backgroundColor: '#0a1726', padding: { x: 10, y: 6 },
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(21);
+    texto(this, 880, 612, 'WASD/Setas · mover   E · examinar   Esc · voltar', {
+      color: CINZA, fontSize: '12px',
+    }).setOrigin(1, 0).setScrollFactor(0).setDepth(21);
+    this.teclado((codigo) => {
+      if (codigo === 'Escape') this.voltarAnoch();
+      else if (codigo === 'KeyE') this.interagirTumulo();
+    });
+    this.indicadorSom();
+    this.statusSom.setScrollFactor(0).setDepth(21);
+    this.mostrarAviso('O portão se fecha atrás de Arlen. Uma câmara ancestral se estende adiante.');
+    this.renderizar();
+  }
+
+  interagirTumulo() {
+    if (Math.hypot(this.arlen.x + 12 - 450, this.arlen.y + 17 - 330) > 120) return;
+    if (!this.revelouTumba) {
+      this.revelouTumba = true;
+      this.mostrarAviso('A inscrição identifica o lugar como a tumba de Kaji. Sobre o sarcófago repousa uma lança antiga. E · tomar a Lança de Kaji.');
+      som(this, 'reliquia');
+    } else {
+      if (this.estudandoProtecoes) return;
+      this.estudandoProtecoes = true;
+      this.mostrarAviso('Arlen demora-se diante do sarcófago, observando e comparando as proteções gravadas. O tempo passa; a noite cai lá fora.');
+      const sombra = this.add.rectangle(450, 325, 900, 650, 0x071326, 0)
+        .setDepth(10).setScrollFactor(0);
+      this.tweens.add({
+        targets: sombra,
+        alpha: 0.72,
+        duration: 6200,
+        ease: 'Sine.inOut',
+      });
+      this.time.delayedCall(6200, () => {
+        som(this, 'nucleo');
+        this.scene.start('anoch', {
+          mapaAnoch: this.temMapaAnoch,
+          portaoAberto: true,
+          descobriuInscricao: true,
+          tumbaDescoberta: true,
+          retornoTumba: true,
+          temLancaKaji: true,
+          noite: true,
+          protecoesTumuloObservadas: true,
+        });
+      });
+    }
+  }
+
+  voltarAnoch() {
+    this.scene.start('anoch', {
+      mapaAnoch: this.temMapaAnoch,
+      portaoAberto: true,
+      descobriuInscricao: true,
+      tumbaDescoberta: this.revelouTumba,
+      retornoTumba: true,
+      temLancaKaji: false,
+      noite: false,
+    });
+  }
+
+  mostrarAviso(mensagem) {
+    this.aviso.setText(mensagem).setVisible(true);
+    this.time.delayedCall(5200, () => this.aviso?.setVisible(false));
+  }
+
+  update(_, delta) {
+    const teclas = this.passo;
+    let dx = Number(teclas.D.isDown || teclas.RIGHT.isDown) - Number(teclas.A.isDown || teclas.LEFT.isDown);
+    let dy = Number(teclas.S.isDown || teclas.DOWN.isDown) - Number(teclas.W.isDown || teclas.UP.isDown);
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    const passo = 170 * Math.min(delta, 50) / 1000;
+    this.arlen.x = Phaser.Math.Clamp(this.arlen.x + dx * passo, 125, 750);
+    this.arlen.y = Phaser.Math.Clamp(this.arlen.y + dy * passo, 130, 530);
+    this.arlenAndando = Boolean(dx || dy);
+    if (this.arlenAndando) {
+      this.direcaoArlen = Math.abs(dx) > Math.abs(dy)
+        ? (dx < 0 ? 'esquerda' : 'direita') : (dy < 0 ? 'cima' : 'baixo');
+    }
+    this.renderizar();
+  }
+
+  renderizar() {
+    if (this.arlenAndando) this.spriteArlen.play(`arlen-caminha-${this.direcaoArlen}`, true);
+    else {
+      this.spriteArlen.anims.stop();
+      this.spriteArlen.setFrame({ baixo: 16, esquerda: 17, direita: 18, cima: 19 }[this.direcaoArlen]);
+    }
+    this.spriteArlen.setPosition(this.arlen.x + 12, this.arlen.y + 31);
+    const pertoTumba = Math.hypot(this.arlen.x + 12 - 450, this.arlen.y + 17 - 330) < 120;
+    this.prompt.setText(pertoTumba
+      ? this.revelouTumba ? 'E · Tomar a Lança de Kaji' : 'E · Examinar o sarcófago'
+      : 'Aproxime-se do sarcófago central');
   }
 }
 
@@ -1332,29 +2755,6 @@ class Conclusao extends Tela {
   }
 }
 
-function registrarAnimacoesArlenProtegido(cena) {
-  const direcoes = [
-    ['baixo', 0], ['esquerda', 7], ['direita', 14], ['cima', 21],
-  ];
-  for (const [direcao, inicio] of direcoes) {
-    const animacoes = [
-      [`arlen-protegido-caminha-${direcao}`, inicio + 1, inicio + 2, 8, -1],
-      [`arlen-protegido-soco-${direcao}`, inicio + 3, inicio + 4, 13, 0],
-      [`arlen-protegido-chute-${direcao}`, inicio + 5, inicio + 6, 13, 0],
-    ];
-    for (const [key, start, end, frameRate, repeat] of animacoes) {
-      if (!cena.anims.exists(key)) {
-        cena.anims.create({
-          key,
-          frames: cena.anims.generateFrameNumbers('arlen-protegido', { start, end }),
-          frameRate,
-          repeat,
-        });
-      }
-    }
-  }
-}
-
 class ResgateEstrada extends Tela {
   constructor() {
     super('resgate-estrada');
@@ -1368,8 +2768,9 @@ class ResgateEstrada extends Tela {
     }
   }
 
-  create() {
+  create({ aposAnoch = false } = {}) {
     this.rotular('Estrada para Cutter’s Hollow · O Protegido salva Leesha e Rojer');
+    this.aposAnoch = aposAnoch;
     registrarAnimacoesArlenProtegido(this);
     this.fase = 'aproximacao';
     this.inicioNoite = null;
@@ -1455,6 +2856,10 @@ class ResgateEstrada extends Tela {
     });
 
     this.falar([
+      ...(this.aposAnoch ? [
+        'Após a descoberta da Lança de Kaji, Jardir trai Arlen. Ele sobrevive à queda, cruza o deserto e marca o próprio corpo com wards para conter os Terraítas.',
+        'Dias depois, já transformado em O Protegido, Arlen encontra Leesha e Rojer cercados na estrada para Cutter’s Hollow.',
+      ] : []),
       'Estrada para Cutter’s Hollow. O sol desaparece atrás das colinas.',
       'À frente, uma proteção portátil foi roubada. Duas silhuetas tentam conter a névoa que sobe do chão.',
     ], () => {
@@ -1791,6 +3196,14 @@ class CutterHollow extends Tela {
         frameWidth: 237, frameHeight: 237,
       });
     }
+    for (const [key, url] of [
+      ['leesha-spritesheet', LEESHA_CUTTER_SPRITESHEET],
+      ['rojer-spritesheet', ROJER_CUTTER_SPRITESHEET],
+      ['cutter-morador-ferido', MORADOR_FERIDO_SPRITESHEET],
+      ['cutter-trabalhador', TRABALHADOR_CUTTER_SPRITESHEET],
+    ]) {
+      if (!this.textures.exists(key)) this.load.spritesheet(key, url, { frameWidth: 320, frameHeight: 320 });
+    }
     if (!this.textures.exists('cutter-ward-forbiddance')) this.load.image('cutter-ward-forbiddance', WARD_FORBIDDANCE);
     if (!this.textures.exists('cutter-ward-defense-key')) this.load.image('cutter-ward-defense-key', WARD_DEFENSE_KEY);
     if (!this.textures.exists('cutter-ward-silence')) this.load.image('cutter-ward-silence', WARD_SILENCE);
@@ -1799,12 +3212,15 @@ class CutterHollow extends Tela {
   create() {
     this.rotular('Cutter’s Hollow · Amanhecer depois do ataque');
     registrarAnimacoesArlenProtegido(this);
+    registrarAnimacoesCutter(this);
     this.fase = 'chegada';
     this.player = { x: 450, y: 557 };
     this.facing = 'cima';
     this.andando = false;
     this.ervasColetadas = 0;
     this.marcosReparados = 0;
+    this.ajudaMoradorFerido = false;
+    this.ajudaReconstrucao = false;
     this.pacotesErvas = [
       { x: 630, y: 229, coletado: false },
       { x: 690, y: 259, coletado: false },
@@ -1834,6 +3250,14 @@ class CutterHollow extends Tela {
     this.atores = this.add.graphics().setDepth(4);
     this.spriteArlen = this.add.sprite(this.player.x, this.player.y, 'arlen-protegido')
       .setDisplaySize(88, 88).setFrame(21).setDepth(5);
+    this.spriteLeesha = this.add.sprite(218, 291, 'leesha-spritesheet', 0)
+      .setOrigin(0.5, 1).setDisplaySize(66, 78).setDepth(291);
+    this.spriteRojer = this.add.sprite(512, 410, 'rojer-spritesheet', 4)
+      .setOrigin(0.5, 1).setDisplaySize(66, 78).setDepth(410);
+    this.spriteMoradorFerido = this.add.sprite(350, 363, 'cutter-morador-ferido', 0)
+      .setOrigin(0.5, 1).setDisplaySize(62, 74).setDepth(363);
+    this.spriteTrabalhador = this.add.sprite(606, 337, 'cutter-trabalhador', 4)
+      .setOrigin(0.5, 1).setDisplaySize(64, 78).setDepth(337);
     this.glifosMarcos = this.marcos.map(({ x, y, ward }) =>
       this.add.image(x, y - 17, ward).setDisplaySize(27, 27).setDepth(4.5).setAlpha(0.4));
 
@@ -1857,13 +3281,16 @@ class CutterHollow extends Tela {
     }).setOrigin(0.5, 0).setDepth(22).setVisible(false);
     this.nomeLeesha = texto(this, 218, 325, 'LEESHA', {
       color: GELO, fontSize: '12px', stroke: '#111827', strokeThickness: 3,
-    }).setOrigin(0.5).setDepth(7);
+    }).setOrigin(0.5).setDepth(298);
     this.nomeRojer = texto(this, 512, 438, 'ROJER', {
       color: GELO, fontSize: '12px', stroke: '#111827', strokeThickness: 3,
-    }).setOrigin(0.5).setDepth(7);
+    }).setOrigin(0.5).setDepth(417);
     this.nomeFerido = texto(this, 350, 392, 'SOBREVIVENTE', {
       color: GELO, fontSize: '10px', stroke: '#111827', strokeThickness: 3,
-    }).setOrigin(0.5).setDepth(7);
+    }).setOrigin(0.5).setDepth(370);
+    this.nomeTrabalhador = texto(this, 606, 302, 'REPARANDO A CERCA', {
+      color: GELO, fontSize: '10px', stroke: '#111827', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(345);
     this.indicadorSom(862, 600);
     this.statusSom.setDepth(21);
 
@@ -1931,6 +3358,8 @@ class CutterHollow extends Tela {
       if (perto(218, 291, 74)) return { tipo: 'leeshaLivre' };
       if (perto(512, 410, 72)) return { tipo: 'rojerLivre' };
     }
+    if (!this.ajudaMoradorFerido && perto(350, 363, 62)) return { tipo: 'moradorFerido' };
+    if (!this.ajudaReconstrucao && perto(606, 337, 62)) return { tipo: 'reconstrucao' };
     return null;
   }
 
@@ -1983,7 +3412,29 @@ class CutterHollow extends Tela {
     } else if (alvo.tipo === 'leeshaLivre') {
       this.falar(['Leesha trabalha na Holy House ao lado dos sobreviventes. “Erny está estável por enquanto. Obrigada por trazer os preparados.”']);
     } else if (alvo.tipo === 'rojerLivre') {
-      this.falar(['Rojer observa a estrada e mantém o instrumento à mão. “Se eu ouvir alguma coisa, vou avisar.”']);
+      if (this.ajudaMoradorFerido && this.ajudaReconstrucao) {
+        this.falar([
+          'Rojer confere os marcos e escuta a mata. “A cerca está de pé, e Leesha já sabe quem precisa de ajuda.”',
+          'Ao anoitecer, os Terraítas avançam contra a Clareira. Rojer seguirá a música; Leesha ficará com os feridos. Arlen precisa conter a investida.',
+        ], () => this.scene.start('clareira-isometrica', { modoCampanha: true }));
+      } else {
+        this.falar(['Rojer observa a estrada e mantém o instrumento à mão. “Se eu ouvir alguma coisa, vou avisar. Ainda há moradores feridos e a cerca precisa de reparos.”']);
+      }
+    } else if (alvo.tipo === 'moradorFerido') {
+      this.falar([
+        'Morador ferido: “Minha cabeça ainda gira. Leesha está cuidando de todos, mas há gente caída perto das casas. Pode avisá-la para não me deixar por último?”',
+        'A bandagem precisa ser trocada e o sobrevivente ainda não consegue caminhar sozinho.',
+      ], () => {
+        this.ajudaMoradorFerido = true;
+        this.mostrarAviso('Leesha anota mais um paciente para atender.');
+      });
+    } else if (alvo.tipo === 'reconstrucao') {
+      this.falar([
+        'Trabalhador: “Segure esta viga enquanto eu prendo a travessa. A cerca precisa fechar antes do anoitecer.”',
+      ], () => {
+        this.ajudaReconstrucao = true;
+        this.mostrarAviso('Viga assentada · o reparo da cerca pode continuar.');
+      });
     }
     this.atualizarPrompt();
   }
@@ -2011,6 +3462,8 @@ class CutterHollow extends Tela {
     else if (alvo?.tipo === 'rojer') this.prompt.setText('E · Falar com Rojer');
     else if (alvo?.tipo === 'leeshaLivre') this.prompt.setText('E · Falar com Leesha');
     else if (alvo?.tipo === 'rojerLivre') this.prompt.setText('E · Falar com Rojer');
+    else if (alvo?.tipo === 'moradorFerido') this.prompt.setText('E · Ouvir o pedido de ajuda');
+    else if (alvo?.tipo === 'reconstrucao') this.prompt.setText('E · Ajudar a reconstruir a cerca');
     else this.prompt.setText(`WASD / Setas · mover   ${dicas[this.fase] ?? 'Explore a clareira'}`);
   }
 
@@ -2033,13 +3486,26 @@ class CutterHollow extends Tela {
   desenharAtores() {
     this.desenharMarcadores();
     this.atores.clear();
-    figura(this.atores, 218, 291, 0x556348, 0xa4d19a);
-    this.atores.fillStyle(0x90734d).fillRoundedRect(199, 317, 13, 11, 2);
-    figura(this.atores, 512, 410, 0x633d3c, 0xd1ad72);
-    this.atores.lineStyle(3, 0xd6bd89).lineBetween(520, 416, 532, 393);
-    this.atores.lineStyle(2, 0xe3d4ae).lineBetween(523, 411, 534, 391);
-    figura(this.atores, 350, 363, 0x69604d, 0x9fbb91);
-    figura(this.atores, 606, 337, 0x56515a, 0xbaa47a);
+    this.atores.fillStyle(0x16221e, 0.35).fillEllipse(218, 292, 42, 12)
+      .fillEllipse(512, 411, 42, 12).fillEllipse(350, 364, 42, 12).fillEllipse(606, 338, 42, 12);
+    if (!this.ajudaReconstrucao) {
+      this.atores.fillStyle(0x654230).fillRect(570, 365, 55, 10).fillRect(580, 376, 46, 9);
+      this.atores.fillStyle(0xb28757).fillRect(570, 363, 55, 3).fillRect(580, 374, 46, 3);
+    } else {
+      this.atores.fillStyle(0x654230).fillRect(552, 381, 116, 8);
+      this.atores.fillStyle(0xb28757).fillRect(552, 379, 116, 3);
+      this.atores.lineStyle(2, 0x7d6242).lineBetween(560, 386, 662, 386);
+    }
+    const leeshaX = 218 + Math.sin(this.time.now / 850) * 8;
+    const rojerX = 512 + Math.sin(this.time.now / 1050) * 13;
+    this.spriteLeesha.setPosition(leeshaX, 291).setDepth(291).play('cutter-leesha-andar-direita', true);
+    this.spriteRojer.setPosition(rojerX, 410).setDepth(410).play('cutter-rojer-andar-baixo', true);
+    this.spriteMoradorFerido.setPosition(350, 363).setDepth(363).play('cutter-ferido-respirar-baixo', true);
+    this.spriteTrabalhador.setPosition(606, 337).setDepth(337).play('cutter-trabalhador-reparar-baixo', true);
+    this.nomeLeesha.setPosition(leeshaX, 211).setDepth(298);
+    this.nomeRojer.setPosition(rojerX, 330).setDepth(417);
+    this.nomeFerido.setPosition(350, 283).setText('FERIDO · PRECISA DE AJUDA').setDepth(370);
+    this.nomeTrabalhador.setPosition(606, 257).setDepth(345);
     this.spriteArlen.setPosition(this.player.x, this.player.y);
     if (this.andando) {
       this.spriteArlen.play(`arlen-protegido-caminha-${this.facing}`, true);
@@ -2077,9 +3543,381 @@ class CutterHollow extends Tela {
   }
 }
 
-const FormacaoMiln = criarCenaFormacaoMiln(Tela, { texto, titulo, painel, som, avancar });
+class CartelaJardir extends Tela {
+  constructor() {
+    super('cartela-jardir');
+  }
 
+  create() {
+    this.rotular('Krasia · 305–308 A.R. · infância de Jardir');
+    const g = this.add.graphics();
+    g.fillGradientStyle(0x9b6340, 0x805239, 0x201b22, 0x111723).fillRect(0, 0, LARGURA, ALTURA);
+    for (let i = 0; i < 7; i++) {
+      const x = 90 + i * 120;
+      g.fillStyle(0x281f22, 0.9).fillRect(x, 145, 74, 345);
+      g.fillStyle(0x5b3d30, 0.85).fillTriangle(x - 18, 150, x + 37, 76 + (i % 3) * 12, x + 92, 150);
+      g.fillStyle(0xb27a49, 0.32).fillRect(x + 8, 193, 58, 178);
+    }
+    g.fillStyle(0xe0a95e, 0.14).fillCircle(449, 330, 225);
+    this.add.rectangle(0, 0, LARGURA, ALTURA, 0x070910, 0.48).setOrigin(0);
+    painel(this, 154, 208, 592, 236);
+    titulo(this, 450, 246, 'KRASIA', { fontSize: '26px' }).setOrigin(0.5, 0);
+    texto(this, 450, 293, '305–308 A.R.', { color: OURO, fontSize: '21px' }).setOrigin(0.5, 0);
+    texto(this, 450, 342, 'A infância de Jardir', { fontFamily: 'Georgia, serif', fontSize: '30px' })
+      .setOrigin(0.5, 0);
+    texto(this, 450, 505, 'Enter / E · Continuar', { color: AZUL }).setOrigin(0.5, 0);
+    this.indicadorSom();
+    this.teclado((codigo) => {
+      if (avancar(codigo)) this.scene.start('jardir');
+      else if (codigo === 'Escape') this.scene.start('menu');
+    });
+  }
+}
+
+class JardirLegado extends Tela {
+  constructor() {
+    super('jardir');
+  }
+
+  preload() {
+    if (!this.textures.exists('jardir-ward-forbiddance')) {
+      this.load.image('jardir-ward-forbiddance', WARD_FORBIDDANCE);
+      this.load.image('jardir-ward-defense-key', WARD_DEFENSE_KEY);
+      this.load.image('jardir-ward-silence', WARD_SILENCE);
+    }
+  }
+
+  create() {
+    this.rotular('Krasia · infância de Jardir');
+    this.fundo = this.add.graphics();
+    this.atores = this.add.graphics();
+    this.player = { x: 430, y: 465 };
+    this.fase = 'mercado';
+    this.vistos = new Set();
+    this.omaraAfastada = false;
+    this.abbanTomado = false;
+    this.alvosTreino = [false, false, false];
+    this.wardsVistas = new Set();
+    this.teclasMovimento = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
+    this.wardSprites = [
+      this.add.image(218, 286, 'jardir-ward-forbiddance'),
+      this.add.image(450, 262, 'jardir-ward-defense-key'),
+      this.add.image(683, 286, 'jardir-ward-silence'),
+    ].map((ward) => ward.setDisplaySize(36, 36).setDepth(5).setVisible(false));
+    this.hud = painel(this, 24, 17, 852, 58);
+    this.localHud = titulo(this, 43, 29, '', { fontSize: '18px' });
+    this.objetivoHud = texto(this, 855, 32, '', { fontSize: '15px', color: OURO })
+      .setOrigin(1, 0);
+    this.falaPainel = painel(this, 30, 524, 840, 102).setVisible(false).setDepth(20);
+    this.falaTexto = texto(this, 51, 543, '', {
+      fontSize: '17px', lineSpacing: 4, wordWrap: { width: 790 },
+    }).setDepth(21);
+    this.prompt = texto(this, 850, 488, '', { color: AZUL, fontSize: '15px' })
+      .setOrigin(1, 0).setDepth(15);
+    this.indicadorSom(862, 617);
+    this.teclado((codigo) => {
+      if (this.dialogo) {
+        if (avancar(codigo)) this.proximaFala();
+        else if (codigo === 'Escape') this.scene.start('menu');
+        return;
+      }
+      if (codigo === 'Escape') this.scene.start('menu');
+      else if (codigo === 'KeyE' || codigo === 'Enter') this.interagir();
+      else if (codigo === 'Space') this.atacarAlvo();
+      else if (this.fase === 'fim' && codigo === 'KeyR') this.scene.start('cartela-jardir');
+    });
+    this.atualizarHud();
+    this.renderizar();
+  }
+
+  falar(linhas, aoFinal = null) {
+    this.dialogo = linhas;
+    this.indiceFala = 0;
+    this.aoFinal = aoFinal;
+    this.falaPainel.setVisible(true);
+    this.falaTexto.setText(linhas[0]);
+    this.prompt.setText('Enter / E · Continuar');
+  }
+
+  proximaFala() {
+    this.indiceFala += 1;
+    if (this.indiceFala < this.dialogo.length) {
+      this.falaTexto.setText(this.dialogo[this.indiceFala]);
+      return;
+    }
+    const aoFinal = this.aoFinal;
+    this.dialogo = null;
+    this.aoFinal = null;
+    this.falaPainel.setVisible(false);
+    this.prompt.setText('');
+    if (aoFinal) aoFinal();
+    this.atualizarHud();
+    if (this.fase === 'fim') this.prompt.setText('Trecho concluído · R reiniciar · Esc menu');
+  }
+
+  atualizarHud() {
+    const estados = {
+      mercado: ['Grande Bazar · Krasia', `Barracas observadas ${this.vistos.size}/3`],
+      casa: ['Bairro Kaji · convocação', 'Fale com Kajivah'],
+      trajeto: ['Grande Bazar · os dois meninos', this.abbanTomado ? 'Acompanhe Abban ao Kaji’sharaj' : 'Aproxime-se de Omara'],
+      treino: ['Kaji’sharaj · treino Sharum', `Alvos atingidos ${this.alvosTreino.filter(Boolean).length}/3  · Espaço`],
+      dama: ['Sala dos Dama · estudo de wards', `Marcas observadas ${this.wardsVistas.size}/3`],
+      lesao: ['Kaji’sharaj · sharusahk', 'Hasik chama Jardir para o combate'],
+      cura: ['Pavilhão de cura · noite', `Marcas observadas ${this.wardsVistas.size}/3`],
+      fim: ['Pavilhão de cura · encontro', 'Inevera · trecho concluído'],
+    };
+    const [local, objetivo] = estados[this.fase];
+    this.localHud.setText(local);
+    this.objetivoHud.setText(objetivo);
+  }
+
+  interagir() {
+    const perto = (alvo, raio = 62) => Math.hypot(this.player.x - alvo.x, this.player.y - alvo.y) < raio;
+    if (this.fase === 'mercado') {
+      const barracas = [{ x: 170, y: 354 }, { x: 448, y: 346 }, { x: 733, y: 354 }];
+      const indice = barracas.findIndex((b) => perto(b, 78));
+      if (indice >= 0 && !this.vistos.has(indice)) {
+        this.vistos.add(indice);
+        const falas = [
+          ['O cheiro do pão quente faz o estômago de Jardir doer.', 'Ele conta as moedas que não tem e observa a fila.'],
+          ['Na fila, os que têm nome e posição passam primeiro.', 'Jardir memoriza as lanças dos Sharum e imagina vestir o negro um dia.'],
+          ['O vendedor manda o menino sair da frente.', 'Jardir engole a resposta. Em casa, Kajivah e as irmãs também esperam por comida.'],
+        ][indice];
+        this.falar(falas);
+      } else if (perto({ x: 850, y: 145 }, 86) && this.vistos.size === 3) {
+        this.fase = 'casa';
+        this.player = { x: 424, y: 445 };
+        this.falar(['Ao cair da tarde, Jardir retorna à pequena casa da família.', 'Do lado de fora, passos pesados interrompem a conversa.']);
+      }
+    } else if (this.fase === 'casa' && perto({ x: 410, y: 354 }, 90)) {
+      this.falar([
+        'Kajivah: “Teu pai Hoshkamin caiu num ataque a um poço, defendendo os Kaji. Agora os Sharum vieram buscar você.”',
+        'Jardir olha para a mãe e para as irmãs. Não quer deixá-las, mas entende o que a lança pode significar.',
+        'Os dal’Sharum não oferecem escolha: aos nove anos, Jardir é levado ao Hannu Pash para encontrar seu caminho.',
+      ], () => {
+        this.fase = 'trajeto';
+        this.player = { x: 90, y: 450 };
+      });
+    } else if (this.fase === 'trajeto') {
+      if (!this.omaraAfastada && perto({ x: 670, y: 350 }, 95)) {
+        this.omaraAfastada = true;
+        this.falar([
+          'No Bazar, os dal’Sharum entram na loja de Omara para buscar o filho dela.',
+          'Quando Omara tenta impedir Kaval, o guerreiro a empurra. Abban é arrancado da família e chora.',
+          'Jardir vê o poder que os Sharum exercem — e o preço de não pertencer a eles.',
+        ]);
+      } else if (this.omaraAfastada && !this.abbanTomado && perto({ x: 746, y: 425 }, 90)) {
+        this.abbanTomado = true;
+        this.falar([
+          'Jardir: “Por que está chorando? Vai treinar para ser Sharum.”',
+          'Abban: “Não quero ser guerreiro. Sou comerciante.”',
+          'Jardir não entende a resposta. Mesmo assim, os dois seguem juntos para o Kaji’sharaj.',
+        ]);
+      } else if (this.abbanTomado && perto({ x: 854, y: 150 }, 86)) {
+        this.fase = 'treino';
+        this.player = { x: 450, y: 473 };
+        this.falar(['No Kaji’sharaj, Qeran aponta a arma de treino para Jardir.', 'Aprenda a estocada: aproxime-se dos três alvos e pressione Espaço.']);
+      }
+    } else if (this.fase === 'treino') {
+      if (perto({ x: 770, y: 302 }, 92) && this.alvosTreino.every(Boolean)) {
+        this.fase = 'dama';
+        this.player = { x: 450, y: 470 };
+        this.falar(['Depois do treino, os Dama apresentam sinais e guardas que todo Sharum deve reconhecer.', 'Observe as três wards nas paredes. Jardir aprende a identificá-las, não a lançar magia.']);
+      }
+    } else if (this.fase === 'dama') {
+      const marcas = [{ x: 218, y: 286 }, { x: 450, y: 262 }, { x: 683, y: 286 }];
+      const indice = marcas.findIndex((m) => perto(m, 80));
+      if (indice >= 0 && !this.wardsVistas.has(indice)) {
+        this.wardsVistas.add(indice);
+        this.falar([`Jardir observa a marca ${this.wardsVistas.size} e repete o nome indicado pelo instrutor.`]);
+        if (this.wardsVistas.size === 3) {
+          this.falar(['Os Dama encerram a lição. No pátio, Hasik chama Jardir para o sharusahk.']);
+          this.prompt.setText('Enter / E · Prosseguir');
+          this.aoFinal = () => this.iniciarLesao();
+        }
+      }
+    } else if (this.fase === 'cura') {
+      const marcas = [{ x: 214, y: 275 }, { x: 445, y: 245 }, { x: 676, y: 275 }];
+      const indice = marcas.findIndex((m) => perto(m, 76));
+      if (indice >= 0 && !this.wardsVistas.has(`cura-${indice}`)) {
+        this.wardsVistas.add(`cura-${indice}`);
+        this.falar(['A luz azul percorre uma guarda pintada na parede. Jardir acompanha o traço com os olhos.']);
+      } else if (perto({ x: 702, y: 392 }, 95) && this.wardsVistas.size >= 6) {
+        this.fase = 'fim';
+        this.falar([
+          'Atrás da cortina, uma jovem segura dados feitos de osso demoníaco.',
+          'Inevera: “O futuro não se entrega inteiro a quem pergunta.”',
+          'Os dados rolam. Na sombra, por um instante, Jardir vê um templo e uma lança. Então Abban chama por ele.',
+          'O nome dela é Inevera. O presságio fica sem resposta.',
+        ]);
+      }
+    }
+    this.atualizarHud();
+  }
+
+  iniciarLesao() {
+    this.fase = 'lesao';
+    this.falar([
+      'Hasik ataca sem aviso. Jardir tenta defender-se, mas o golpe quebra-lhe o braço.',
+      'Abban corre até ele e o leva ao pavilhão de cura dos Dama’ting.',
+      'Jardir desperta durante a noite. O braço está imobilizado; o som de dados vem detrás de uma cortina.',
+    ], () => {
+      this.fase = 'cura';
+      this.player = { x: 120, y: 468 };
+      this.wardsVistas = new Set(this.wardsVistas);
+      this.atualizarHud();
+    });
+  }
+
+  atacarAlvo() {
+    if (this.fase !== 'treino' || this.dialogo) return;
+    const alvos = [{ x: 240, y: 408 }, { x: 450, y: 408 }, { x: 660, y: 408 }];
+    const indice = alvos.findIndex((a, i) => !this.alvosTreino[i] && Math.hypot(this.player.x - a.x, this.player.y - a.y) < 92);
+    if (indice < 0) return;
+    this.alvosTreino[indice] = true;
+    som(this, 'dialogo');
+    this.atualizarHud();
+  }
+
+  update(_, delta) {
+    if (this.dialogo || this.fase === 'fim') {
+      this.renderizar();
+      return;
+    }
+    const k = this.teclasMovimento;
+    let dx = Number(k.D.isDown || k.RIGHT.isDown) - Number(k.A.isDown || k.LEFT.isDown);
+    let dy = Number(k.S.isDown || k.DOWN.isDown) - Number(k.W.isDown || k.UP.isDown);
+    if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+    const velocidade = this.fase === 'cura' ? 105 : 185;
+    this.player.x = Phaser.Math.Clamp(this.player.x + dx * velocidade * delta / 1000, 35, 865);
+    this.player.y = Phaser.Math.Clamp(this.player.y + dy * velocidade * delta / 1000, 112, 500);
+    this.prompt.setText(this.dicaProxima());
+    this.renderizar();
+  }
+
+  dicaProxima() {
+    const perto = (x, y, r = 70) => Math.hypot(this.player.x - x, this.player.y - y) < r;
+    if (this.fase === 'mercado') {
+      if (this.vistos.size < 3) return 'E · Observar a barraca';
+      return perto(850, 145, 95) ? 'E · Seguir para casa' : 'Explore as barracas e a fila de comida';
+    }
+    if (this.fase === 'casa') return perto(410, 354, 95) ? 'E · Falar com Kajivah' : 'Aproxime-se de Kajivah';
+    if (this.fase === 'trajeto') return this.omaraAfastada
+      ? (this.abbanTomado ? 'Siga até o Kaji’sharaj →' : 'E · Falar com Abban')
+      : (perto(670, 350, 100) ? 'E · Ver o que ocorre na loja' : 'Atravesse o Bazar');
+    if (this.fase === 'treino') return this.alvosTreino.every(Boolean)
+      ? 'E · Falar com Qeran' : 'Espaço · Estocar os alvos de treino';
+    if (this.fase === 'dama') return this.wardsVistas.size < 3 ? 'E · Observar a ward' : 'Enter / E · Prosseguir';
+    if (this.fase === 'cura') return this.wardsVistas.size < 6 ? 'E · Observar a marca na parede' : 'E · Aproximar-se da cortina';
+    if (this.fase === 'fim') return 'Trecho concluído · R reiniciar · Esc menu';
+    return 'Enter / E · Continuar';
+  }
+
+  renderizar() {
+    const g = this.fundo;
+    const a = this.atores;
+    g.clear();
+    a.clear();
+    g.fillGradientStyle(0x9a6845, 0x6a4938, 0x302b30, 0x1d2029).fillRect(0, 0, LARGURA, ALTURA);
+    if (this.fase === 'mercado' || this.fase === 'trajeto') this.desenharBazar(g, a);
+    else if (this.fase === 'casa') this.desenharCasa(g, a);
+    else if (this.fase === 'treino' || this.fase === 'dama' || this.fase === 'lesao') this.desenharTreino(g, a);
+    else this.desenharPavilhao(g, a);
+    const mostraWards = this.fase === 'dama' || this.fase === 'cura' || this.fase === 'fim';
+    const posicoesWard = this.fase === 'cura' || this.fase === 'fim'
+      ? [[214, 275], [445, 245], [676, 275]]
+      : [[218, 286], [450, 262], [683, 286]];
+    this.wardSprites.forEach((ward, i) => {
+      ward.setPosition(...posicoesWard[i]).setVisible(mostraWards)
+        .setAlpha(this.wardsVistas.has(this.fase === 'cura' || this.fase === 'fim' ? `cura-${i}` : i) ? 1 : 0.68);
+    });
+    this.desenharJardir(a);
+  }
+
+  desenharBazar(g, a) {
+    for (let i = 0; i < 3; i++) {
+      const x = [80, 343, 628][i];
+      g.fillStyle([0x624431, 0x76533a, 0x5a4137][i]).fillRect(x, 138, 190, 142);
+      g.fillStyle([0x9b7049, 0x9b7049, 0x7e4f40][i]).fillTriangle(x - 15, 145, x + 95, 75, x + 205, 145);
+      g.fillStyle(0x372a28).fillRect(x + 16, 161, 158, 119);
+      g.fillStyle(0x9c744b).fillRect(x + 12, 286, 166, 24);
+    }
+    g.fillStyle(0x665243).fillRect(0, 310, 900, 205);
+    for (let i = 0; i < 12; i++) {
+      const x = 35 + i * 73;
+      g.fillStyle(i % 2 ? 0x977a53 : 0x6c5945).fillEllipse(x, 395 + (i % 2) * 38, 32, 11);
+    }
+    if (this.fase === 'mercado') {
+      [[170, 354], [448, 346], [733, 354]].forEach(([x, y], i) => {
+        a.fillStyle(this.vistos.has(i) ? 0x64d9bc : 0xe0b16e, 0.9).fillCircle(x, y, 8);
+      });
+    } else {
+      figura(a, 670, 320, 0x1a1d27, 0xc67b73);
+      figura(a, 746, 393, 0x846042, 0xc9a66f);
+      if (this.omaraAfastada) {
+        figura(a, 622, 334, 0x3d2931, 0x97726b);
+        a.lineStyle(3, 0x9f4e3a).lineBetween(668, 351, 638, 347);
+      }
+    }
+  }
+
+  desenharCasa(g, a) {
+    g.fillStyle(0x3f3030).fillRect(220, 185, 460, 290);
+    g.fillStyle(0x73503b).fillTriangle(188, 194, 450, 72, 712, 194);
+    g.fillStyle(0x22232c).fillRect(405, 305, 90, 170);
+    g.fillStyle(0xa9784c, 0.6).fillRect(262, 244, 74, 90);
+    figura(a, 410, 322, 0x655146, 0xc8a878);
+    figura(a, 560, 346, 0x69554a, 0x988779);
+    figura(a, 322, 358, 0x725848, 0x958273);
+    figura(a, 254, 332, 0x111721, 0xb84d45);
+    figura(a, 292, 332, 0x171a23, 0xa6403e);
+  }
+
+  desenharTreino(g, a) {
+    g.fillStyle(0x393136).fillRect(0, 155, 900, 360);
+    g.fillStyle(0x796047).fillRect(80, 169, 740, 24);
+    for (let x = 105; x < 830; x += 58) g.fillStyle(0x8c6c4b).fillRect(x, 185, 7, 56);
+    if (this.fase === 'treino') {
+      [[240, 408], [450, 408], [660, 408]].forEach(([x, y], i) => {
+        g.fillStyle(this.alvosTreino[i] ? 0x42665a : 0x715338).fillRect(x - 9, y - 49, 18, 94);
+        g.fillStyle(0xc79d5c).fillCircle(x, y - 31, 18);
+        g.lineStyle(2, 0xc8a36b).strokeCircle(x, y - 31, 19);
+      });
+      figura(a, 770, 258, 0x111721, 0xb84d45);
+    } else if (this.fase === 'dama') {
+      [[218, 286], [450, 262], [683, 286]].forEach(([x, y], i) => {
+        g.fillStyle(0x172b35, 0.92).fillCircle(x, y, 30);
+      });
+      figura(a, 770, 258, 0x111721, 0xb84d45);
+    } else {
+      figura(a, 690, 258, 0x3c3036, 0xa58a70);
+      figura(a, 490, 354, 0x111721, 0xb84d45);
+      figura(a, 413, 393, 0x765747, 0x9d806f);
+      g.fillStyle(0x161a24).fillRect(0, 155, 900, 360);
+      figura(a, 702, 375, 0x382933, 0x987c82);
+    }
+  }
+
+  desenharPavilhao(g, a) {
+    this.desenharTreino(g, a);
+  }
+
+  desenharJardir(a) {
+    figura(a, this.player.x, this.player.y - 20, 0x806041, 0xd5b179);
+    a.fillStyle(0xdeb986).fillCircle(this.player.x, this.player.y - 15, 5);
+    if (this.fase === 'cura' || this.fase === 'fim') {
+      a.lineStyle(4, 0xe0d3b8, 0.95)
+        .lineBetween(this.player.x - 8, this.player.y - 4, this.player.x + 7, this.player.y + 13);
+    }
+    if (this.fase === 'treino' && this.dialogo === null) {
+      a.lineStyle(3, 0xb99a6a).lineBetween(this.player.x + 10, this.player.y + 2, this.player.x + 34, this.player.y - 28);
+    }
+  }
+}
+
+const FormacaoMiln = criarCenaFormacaoMiln(Tela, { texto, titulo, painel, som, avancar });
 const ClareiraIsometrica = criarCenaClareiraIsometrica(Tela, { texto, titulo, painel, som, registrarAnimacoesArlenProtegido });
+const Jardir = criarCenaJardir(Tela, { texto, titulo, painel, som });
 
 export function iniciarJogo(parent) {
   return new Phaser.Game({
@@ -2089,6 +3927,7 @@ export function iniciarJogo(parent) {
     height: ALTURA,
     backgroundColor: '#09111c',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [Menu, Narrativa, Estrada, FormacaoMiln, Conclusao, Krasia, Anoch, ResgateEstrada, CutterHollow, ClareiraIsometrica],
+    scene: [Menu, Narrativa, Estrada, FormacaoMiln, Conclusao, ResgateEstrada, CutterHollow, Krasia, Anoch, TumbaKaji, ConfrontoOneArmAnoch,
+      CartelaJardir, Jardir, ClareiraIsometrica],
   });
 }

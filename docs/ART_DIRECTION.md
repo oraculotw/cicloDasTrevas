@@ -1,32 +1,34 @@
 # Direção artística
 
-**Estado:** direção aprovada pelas duas imagens conceituais; aplicação a sprites, animações e interfaces será desenvolvida.
+**Estado em 14/12/2026:** a apresentação 3D isométrica das três referências de combate é o padrão visual vigente para todo o jogo. A implementação será gradual, cena por cena.
 
 ## Referências visuais aprovadas
 
-1. **Tibbet’s Brook:** [aldeia protegida ao entardecer](../Vila%20Protegida%20ao%20Entardecer.png), com Arlen, proteções rúnicas, caminhos, casas, fogueira, água e HUD discreto.
-2. **Sharik Hora:** [conselho no templo do Sol](../Conselho%20no%20Templo%20do%20Sol.png), com Jardir no centro, líderes tribais e multidão, arquitetura de arenito e luz dourada.
+1. **Clareira — padrão geral:** [combate tático na Clareira](../referencias-visuais/Combate%20tático%20na%20clareira%20sombria.png). Define a câmera, densidade ambiental, escala dos personagens, contraste, HUD e leitura do combate.
+2. **Krasia — estacas e arena:** [combate de lança junto às estacas](../referencias-visuais/Combate%20de%20lança%20junto%20às%20estacas.png). Orienta a arquitetura de arena, o combate com lança e como as estacas delimitam o espaço de contenção.
+3. **Anoch Sun — contenção:** [marcas de contenção cercam o mímico](../referencias-visuais/Marcas%20de%20contenção%20cercam%20o%20mímico.png). Orienta o círculo de wards, o espaçamento dos glifos e a leitura de um inimigo preso dentro dele.
 
-As imagens definem nível de detalhe, composição, atmosfera e intenção de level design. São referências conceituais aprovadas, não assets finais do jogo.
+As imagens definem o padrão visual e a intenção de level design. São mockups de referência, não assets finais. Os estudos anteriores de Tibbet’s Brook e Sharik Hora continuam úteis para conteúdo e composição, mas deixam de determinar a linguagem visual.
 
 ## Linguagem visual
 
-- Pixel art detalhada, madura e de leitura clara.
-- Câmera top-down em ângulo elevado.
-- Silhuetas de personagens distinguíveis do cenário.
-- Iluminação dinâmica para comunicar dia, entardecer, noite, fogo e proteções.
-- Cenários com narrativa ambiental por objetos, marcas, arquitetura e caminhos.
-- Interface discreta, legível e adaptada a teclado ou controle.
-- Evitar proporções cartunescas e saturação uniforme.
-- Manter continuidade visual entre as campanhas de Arlen e Jardir, adaptando paleta, arquitetura e composição a cada região.
+- Apresentação 3D isométrica, câmera alta e afastada, com perspectiva consistente entre cenários e personagens.
+- Materiais detalhados e proporcionais: pedra, madeira, solo, água, vegetação, tecido e metal com desgaste e variação de luz.
+- Fantasia sombria realista, silhuetas nítidas e ações separáveis do cenário mesmo em cenas cheias.
+- Sprites de todos os personagens animados com cadência de 30 FPS. Preparar ciclos próprios de caminhada, repouso e ações de cena; repetir quadros apenas quando o atlas ainda não tiver poses suficientes, sem reduzir a cadência de reprodução.
+- Iluminação volumétrica e sombras direcionais; brilho azul-ciano localizado nas wards, capaz de iluminar superfícies próximas sem apagar o glifo.
+- Cenários amplos com narrativa ambiental por objetos, marcas, arquitetura e caminhos; reservar áreas de combate abertas e legíveis.
+- HUD discreto com minimapa e objetivo no alto à direita, vida/recursos no canto inferior esquerdo e ações no centro inferior. Adaptar os comandos ao dispositivo, sem copiar as teclas ilustrativas dos mockups.
+- Evitar pixel art, aparência cartunesca, brilho uniforme, excesso de bloom e elementos de interface que cubram a área jogável.
+- Manter continuidade entre Arlen e Jardir, adaptando paleta, arquitetura, clima, vegetação e composição a cada região.
 
 ## Terras Verdes
 
-Florestas densas, aldeias, estradas e construções de madeira e pedra. Usar verdes escuros, marrons, cinzas e luzes quentes. Neblina, vegetação, água e desgaste comunicam clima e passagem do tempo. O contraste entre áreas seguras e exposição noturna deve ser legível. Proteções integram-se a portas, cercas e objetos cotidianos.
+Florestas densas, aldeias, estradas e construções de madeira e pedra. Na Clareira, combinar mata fechada nas bordas, chão úmido e irregular, raízes, rochas e uma área aberta para o combate. Usar verdes escuros, marrons, cinzas, luz fria da noite e pontos quentes de fogo. Neblina, água e desgaste comunicam clima e passagem do tempo. As wards aparecem gravadas em pedras e marcos defensivos; sua ativação ilumina as superfícies próximas.
 
 ## Krasia
 
-Desertos, cânions, templos, fortalezas e arenas em arenito, ocres, dourados e sombras profundas. A escala monumental e a composição ordenada comunicam uma identidade cultural e militar própria. Vestimentas, símbolos e espaços devem ser pesquisados sem reduzir a cultura a estereótipos.
+Desertos, cânions, templos, fortalezas e arenas em arenito, ocres, dourados e sombras profundas. A luz de tochas e braseiros recorta as paredes e projeta sombras fortes, mantendo visíveis as áreas de combate. Estacas e wards formam limites espaciais compreensíveis, sem parecerem decoração aleatória. A escala monumental e a composição ordenada comunicam identidade cultural e militar própria. Vestimentas, símbolos e espaços devem ser pesquisados sem reduzir a cultura a estereótipos.
 
 ### Anoch
 
@@ -50,4 +52,4 @@ A observação contextual de *Crimson Desert* serve como referência de interaç
 
 Antes de criar assets em escala, definir resolução lógica, tamanho de tile, escala de personagem, paleta e padrão de animação. Separar arte de referência, protótipos e assets aprovados; registrar origem e licença de cada recurso.
 
-As imagens futuras devem usar os glifos individuais de [web/imagens/wards](../web/imagens/wards/) como referência gráfica. Preservar seus contornos e proporções; aplicar as wards defensivas em cercas, portas, marcos e pedras gravadas. Não inventar variantes dos glifos nem antecipar as tatuagens de combate de Arlen antes da conclusão do arco de Anoch.
+As imagens futuras devem usar os glifos individuais de [web/imagens/wards](../web/imagens/wards/) como referência gráfica. Preservar contornos e proporções; aplicar wards em cercas, portas, marcos e pedras gravadas. Não inventar variantes nem antecipar as tatuagens de combate de Arlen antes da conclusão do arco de Anoch. Na Clareira, Arlen já é adulto e tatuado; em cenas anteriores a Anoch, ele permanece sem essas marcas.

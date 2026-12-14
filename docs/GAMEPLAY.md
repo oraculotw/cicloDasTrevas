@@ -6,6 +6,8 @@
 
 O jogador percorre áreas locais, conversa, examina elementos do ambiente e registra descobertas no diário. A ação de observar destaca símbolos ou detalhes relevantes próximos sem exigir desenho manual com mouse. A descoberta informa o que foi observado e preserva contexto para consulta posterior, sem revelar toda solução automaticamente.
 
+Conversas opcionais em fogueiras e pausas depois de objetivos podem aprofundar personagens sem interromper o eixo de Arlen. No trecho de Cutter’s Hollow, usar essas conversas para revelar gradualmente as histórias de Leesha e Rojer; manter a defesa da cidade como a ação principal. Depois desse arco, uma cartela temporal introduz a etapa jogável de Jardir dentro da campanha principal.
+
 ## Aprender e dominar símbolos
 
 Fluxo planejado:
@@ -27,6 +29,8 @@ As runas devem ser descobertas por observação de inscrições e sinais no mund
 
 A proteção depende da combinação entre símbolo, material, superfície, disposição e contexto. Fogueira comum não equivale a proteção contra Terraítas. O jogador deve inspecionar o estado das guardas e compreender falhas ou lacunas antes da noite.
 
+No trajeto de Miln a Krasia, uma fogueira pode marcar um ponto de descanso em um acampamento cercado por guardas. A segurança vem do perímetro rúnico, não do fogo. A cena deve permitir observar as guardas e passar a noite antes da chegada a Krasia.
+
 ## Combate e sobrevivência
 
 Combate em tempo real, com ações distintas por protagonista. Arlen enfatiza observação, símbolos, sobrevivência e defesa; Jardir enfatiza lança, disciplina, defesa, esquiva e treinamento. Ataques, alcance, dano, recarga, invulnerabilidade, inimigos e espólios precisam de especificação e testes. O combate não depende de grinding por XP ou níveis.
@@ -34,6 +38,8 @@ Combate em tempo real, com ações distintas por protagonista. Arlen enfatiza ob
 ## Ciclo dia/noite
 
 A passagem do tempo altera visibilidade, segurança, encontros e preparação. A noite é uma ameaça real, sobretudo durante a infância e formação de Arlen. Os sinais do entardecer dão oportunidade de escolher abrigo, preparar proteções ou aceitar risco.
+
+Os Terraítas só aparecem fora de seus abrigos durante a noite. Encontros com eles devem ocorrer em cenas noturnas; se a narrativa exigir que Arlen os encontre depois de uma exploração longa, o tempo precisa avançar de forma visível antes do encontro.
 
 ## Progressão
 
@@ -55,4 +61,4 @@ Elden Ring serve como referência para locais de descanso; persistência entre s
 
 ## Inventário e recursos
 
-Estacas rúnicas, fragmentos, cura e recursos de missão precisam de regras claras de aquisição, limite, uso e persistência. No primeiro confronto com One Arm, as estacas servem para contê-lo e abrir uma janela para os defensores; a derrota do chefe não significa sua morte. Não fechar números ou economia sem protótipo e revisão da campanha de referência.
+Estacas rúnicas, fragmentos, cura e recursos de missão precisam de regras claras de aquisição, limite, uso e persistência. No primeiro confronto com One Arm, uma cutscene mostra a ruptura do portão lateral. Jardir e quatro Sharum avançam com lanças, retiram três pontos de vida e empurram o demônio para o canto; Arlen usa até três estacas para completar a contenção. A vida do chefe começa em 6, cai com cada golpe aliado e não chega a zero neste encontro. Esses valores são parâmetros do protótipo, sujeitos a ajuste depois da revisão manual. A derrota não significa sua morte.
